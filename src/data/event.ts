@@ -397,7 +397,7 @@ export const COMMITTEE = {
         { name: 'Udupi Web Solutions', role: '' },
         { name: 'Shreenivas Badada', role: '' },
         { name: 'Priya Raju Iyengar', role: '' },
-        { name: 'Nagendra Rao', role: 'Kaizen' },
+        { name: 'Narendra Rao', role: 'Kaizen Infotech Solutions Pvt. Ltd.' },
       ],
     },
   ] as { title: string; members: { name: string; role: string }[] }[],
