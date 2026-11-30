@@ -23,7 +23,8 @@ function tone(s: Stall, selected: boolean, booked: boolean) {
   if (booked || s.disabled) return 'cursor-not-allowed bg-ink/15 text-ink/50 line-through';
   if (selected) return 'bg-secondary text-bg';
   if (CORNERS.includes(s.id)) return 'bg-secondary-2 hover:bg-secondary hover:text-bg';
-  return s.kind === 'blue' ? 'bg-primary-2 hover:bg-secondary hover:text-bg' : 'bg-bg-alt hover:bg-secondary hover:text-bg';
+  // light tints of the hall layout PDF's blue/green, with dark borders in the same hue
+  return s.kind === 'blue' ? 'bg-[#DCE1FF] !border-[#0000B3] hover:bg-secondary hover:text-bg' : 'bg-[#D6F5D6] !border-[#007A00] hover:bg-secondary hover:text-bg';
 }
 
 function Plan({ selected, onPick }: { selected: Stall | null; onPick: (s: Stall) => void }) {
@@ -79,8 +80,8 @@ function Plan({ selected, onPick }: { selected: Stall | null; onPick: (s: Stall)
 
 function Legend() {
   const items = [
-    ['bg-primary-2', `${KINDS.blue.label} ${KINDS.blue.size}`],
-    ['bg-bg-alt', `${KINDS.green.label} ${KINDS.green.size}`],
+    ['bg-[#DCE1FF] !border-[#0000B3]', `${KINDS.blue.label} ${KINDS.blue.size}`],
+    ['bg-[#D6F5D6] !border-[#007A00]', `${KINDS.green.label} ${KINDS.green.size}`],
     ['bg-secondary-2', P.legend.corner],
     ['bg-secondary', P.legend.selected],
     ['bg-ink/15', P.legend.booked],
