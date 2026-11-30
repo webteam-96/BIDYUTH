@@ -31,6 +31,6 @@ export default defineConfig({
   build: {
     target: 'es2019',
     cssCodeSplit: true,
-    rollupOptions: { input: { main: 'index.html', about: 'about.html', privacy: 'privacy.html', terms: 'terms.html', refund: 'refund.html' } },
+    rollupOptions: { input: { main: 'index.html', about: 'about.html', privacy: 'privacy.html', terms: 'terms.html', refund: 'refund.html', stalls: 'stalls.html' } },
   },
 });

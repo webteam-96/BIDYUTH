@@ -7,6 +7,7 @@ import { Bolt } from '../components/MagneticButton';
 
 const SPANS = ['lg:col-span-4', 'lg:col-span-2', 'lg:col-span-2', 'lg:col-span-4'];
 const TONES = ['bg-bg', 'bg-primary-2', 'bg-secondary-2', 'bg-bg'];
+const CTA = 'mono inline-flex min-h-11 items-center gap-2 rounded-full border-2 border-ink bg-ink px-5 text-label font-bold text-bg transition-colors hover:bg-secondary hover:text-bg';
 
 export function Partners() {
   const root = useRef<HTMLElement>(null);
@@ -41,7 +42,7 @@ export function Partners() {
                   type="button"
                   onClick={() => dialog.current?.showModal()}
                   data-cursor="VIEW"
-                  className="mono inline-flex min-h-11 items-center gap-2 rounded-full border-2 border-ink bg-ink px-5 text-label font-bold text-bg transition-colors hover:bg-secondary hover:text-bg"
+                  className={CTA}
                   aria-label={`${PARTNERS.cta}: ${p.title}`}
                 >
                   {PARTNERS.cta} →
