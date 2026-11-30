@@ -261,7 +261,7 @@ export const PARTNERS = {
   label: 'Partner',
   title: 'Plug your brand',
   titleAccent: 'into 3000+ businesses',
-  cta: 'Register Now',
+  cta: 'Enquire Now',
   comingSoon: 'Partner enquiries will open here soon.',
   items: [
     { title: 'Stalls', body: 'Multiple categories and sizes on the expo floor, right in the delegate flow.' },
