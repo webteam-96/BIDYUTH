@@ -7,12 +7,12 @@ import tailwindcss from '@tailwindcss/vite';
 // Allows: own files, Google Fonts, the Google Maps embed. Inline <style> blocks in the policy pages need 'unsafe-inline' for styles.
 const CSP = [
   "default-src 'self'",
-  "script-src 'self'",
+  "script-src 'self' https://checkout.razorpay.com",
   "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com",
   "font-src 'self' https://fonts.gstatic.com",
   "img-src 'self' data:",
-  'frame-src https://www.google.com',
-  "connect-src 'self'",
+  'frame-src https://www.google.com https://api.razorpay.com https://checkout.razorpay.com',
+  "connect-src 'self' https://events.yatrimitra.com https://api.razorpay.com https://lumberjack.razorpay.com",
   "object-src 'none'",
   "base-uri 'self'",
   "form-action 'self'",
@@ -31,6 +31,6 @@ export default defineConfig({
   build: {
     target: 'es2019',
     cssCodeSplit: true,
-    rollupOptions: { input: { main: 'index.html', about: 'about.html', privacy: 'privacy.html', terms: 'terms.html', refund: 'refund.html', stalls: 'stalls.html' } },
+    rollupOptions: { input: { main: 'index.html', about: 'about.html', privacy: 'privacy.html', terms: 'terms.html', refund: 'refund.html', stalls: 'stalls.html', admin: 'admin.html' } },
   },
 });

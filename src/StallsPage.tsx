@@ -1,8 +1,11 @@
-import { useState } from 'react';
-import { UI } from './data/event';
+import { useEffect, useState } from 'react';
+// embedded (not a link) so Razorpay shows Bidyuth's mark instead of the shared merchant account's logo, on localhost too
+import checkoutLogo from './assets/bidyuth-mark-256.png?inline';
+import { UI, URLS } from './data/event';
 import {
-  BOOKED, CORNERS, HALL, HAND_WASH, KINDS, LANDMARKS, OPERATOR_FIELDS, STALL_EMAIL, STALL_FIELDS, STALL_INCLUDES, STALLS, STALLS_PAGE as P,
-  SHARE_SURCHARGE, stallPrice, type Stall,
+  BOOKED, CORNERS, HALL, HAND_WASH, KINDS, LANDMARKS, OPERATOR_FIELDS, REGISTERED_FIELDS, REGISTRANT_CHECK_URL, STALL_API,
+  STALL_FIELDS, STALL_INCLUDES, STALLS, STALLS_PAGE as P, SHARE_ENABLED, SHARE_SURCHARGE, platformFee, registrantValue, stallPrice,
+  type Registrant, type Stall,
 } from './data/stalls';
 import { SectionLabel } from './components/SplitText';
 import { Bolt } from './components/MagneticButton';
@@ -27,7 +30,7 @@ function tone(s: Stall, selected: boolean, booked: boolean) {
   return s.kind === 'blue' ? 'bg-[#DCE1FF] !border-[#0000B3] hover:bg-secondary hover:text-bg' : 'bg-[#D6F5D6] !border-[#007A00] hover:bg-secondary hover:text-bg';
 }
 
-function Plan({ selected, onPick }: { selected: Stall | null; onPick: (s: Stall) => void }) {
+function Plan({ selected, onPick, booked }: { selected: Stall | null; onPick: (s: Stall) => void; booked: string[] }) {
   return (
     <div className="overflow-x-auto pb-2">
       <p className="mono mb-3 text-label opacity-70 sm:hidden">{P.scrollHint}</p>
@@ -56,17 +59,17 @@ function Plan({ selected, onPick }: { selected: Stall | null; onPick: (s: Stall)
           {HAND_WASH.label}
         </div>
         {STALLS.map((s) => {
-          const booked = BOOKED.includes(s.id);
+          const isBooked = booked.includes(s.id);
           const isSel = selected?.id === s.id;
           return (
             <button
               key={s.id}
               type="button"
-              disabled={booked || s.disabled}
+              disabled={isBooked || s.disabled}
               aria-pressed={isSel}
-              aria-label={`Stall ${s.id}: ${s.disabled ? 'not open for booking' : booked ? P.legend.booked : `${describe(s)}, ${rupees(stallPrice(s))}`}`}
+              aria-label={`Stall ${s.id}: ${s.disabled ? 'not open for booking' : isBooked ? P.legend.booked : `${describe(s)}, ${rupees(stallPrice(s))}`}`}
               onClick={() => onPick(s)}
-              className={`mono absolute flex items-center justify-center border border-ink text-label font-bold transition-colors focus-visible:z-10 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink ${tone(s, isSel, booked)}`}
+              className={`mono absolute flex items-center justify-center border border-ink text-label font-bold transition-colors focus-visible:z-10 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink ${tone(s, isSel, isBooked)}`}
               style={box(s)}
             >
               {s.disabled ? '' : s.id}
@@ -98,8 +101,126 @@ function Legend() {
   );
 }
 
-function Details({ stall, share, setShare }: { stall: Stall | null; share: boolean; setShare: (v: boolean) => void }) {
-  const [sent, setSent] = useState(false);
+const FIELD = 'min-h-11 rounded-xl border-2 border-ink bg-bg px-3 text-body focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-secondary';
+
+/** null = not a paid registrant; throws with a message the visitor can read. */
+async function checkRegistrant(phone: string): Promise<Registrant | null> {
+  let res: Response;
+  try {
+    res = await fetch(REGISTRANT_CHECK_URL, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ phone }) });
+  } catch {
+    throw new Error(P.check.failed);
+  }
+  if (res.status === 429) throw new Error(P.check.tooMany);
+  if (!res.ok) throw new Error(P.check.failed);
+  const d = await res.json();
+  return d.registered ? { phone, name: d.name ?? '', email: d.email ?? '', fields: d.fields ?? {} } : null;
+}
+
+/** POST JSON to kaizen-events; throws with the server's message (or `fallback`) on failure. */
+async function postJson<T>(url: string, body: unknown, fallback: string): Promise<T> {
+  let res: Response;
+  try {
+    res = await fetch(url, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
+  } catch {
+    throw new Error(fallback);
+  }
+  if (res.status === 429) throw new Error(P.check.tooMany);
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok) throw new Error(typeof data.detail === 'string' ? data.detail : fallback);
+  return data as T;
+}
+
+interface RazorpayCheckout { open(): void }
+declare global {
+  interface Window { Razorpay?: new (options: object) => RazorpayCheckout }
+}
+
+// Razorpay's checkout script loads only when someone actually pays.
+let razorpayScript: Promise<void> | null = null;
+const loadRazorpay = () =>
+  (razorpayScript ??= new Promise<void>((resolve, reject) => {
+    const s = document.createElement('script');
+    s.src = 'https://checkout.razorpay.com/v1/checkout.js';
+    s.onload = () => resolve();
+    s.onerror = () => { razorpayScript = null; s.remove(); reject(new Error(P.pay.scriptFailed)); };
+    document.head.appendChild(s);
+  }));
+
+interface StallOrder { order_id: string; amount: number; currency: string; key_id: string; name: string; email: string; phone: string }
+interface StallVerify { status: 'paid' | 'refunded' | 'conflict'; payment_id: string }
+interface RazorpaySuccess { razorpay_order_id: string; razorpay_payment_id: string; razorpay_signature: string }
+
+type PayState = 'idle' | 'starting' | 'paying' | 'verifying' | { paid: string } | { error: string };
+
+type CheckState = 'idle' | 'checking' | 'missing' | { error: string };
+
+function RegistrantCheck({ onFound }: { onFound: (r: Registrant) => void }) {
+  const [state, setState] = useState<CheckState>('idle');
+
+  const submit = async (e: React.FormEvent<HTMLFormElement>) => {
+    e.preventDefault();
+    const phone = String(new FormData(e.currentTarget).get('regPhone') ?? '').trim();
+    if (phone.replace(/\D/g, '').length < 10) return setState({ error: P.check.invalid });
+    setState('checking');
+    try {
+      const person = await checkRegistrant(phone);
+      if (person) onFound(person);
+      else setState('missing');
+    } catch (err) {
+      setState({ error: err instanceof Error ? err.message : P.check.failed });
+    }
+  };
+
+  return (
+    <form id="stall-form" onSubmit={submit} className="mt-8 flex flex-col gap-4 border-t-2 border-ink pt-6">
+      <h2 className="display text-display-xs">{P.check.title}</h2>
+      <p className="text-body opacity-80">{P.check.hint}</p>
+      <label className="flex flex-col gap-1">
+        <span className="mono text-label font-bold">{P.check.label}</span>
+        <input
+          name="regPhone"
+          type="tel"
+          inputMode="tel"
+          autoComplete="tel"
+          required
+          maxLength={20}
+          onChange={() => state !== 'idle' && state !== 'checking' && setState('idle')}
+          className={FIELD}
+        />
+      </label>
+      <button
+        type="submit"
+        disabled={state === 'checking'}
+        className="mono inline-flex min-h-12 items-center justify-center gap-2 rounded-full bg-secondary px-6 text-label font-bold text-bg transition-colors hover:bg-ink disabled:cursor-wait disabled:opacity-60"
+      >
+        {P.check.submit} <Bolt className="h-4 w-4" />
+      </button>
+      <div role="status" aria-live="polite">
+        {state === 'checking' && (
+          <div aria-label={P.check.checking} className="flex flex-col gap-2">
+            {[0, 1, 2].map((i) => <div key={i} className="h-11 animate-pulse rounded-xl bg-ink/10 motion-reduce:animate-none" />)}
+          </div>
+        )}
+        {state === 'missing' && (
+          <div className="flex flex-col items-start gap-3 rounded-xl bg-secondary-2 p-4">
+            <p className="text-body font-bold">{P.check.missing}</p>
+            <a href={URLS.REGISTRATION_URL} target="_blank" rel="noopener noreferrer" className="mono inline-flex min-h-11 items-center rounded-full border-2 border-ink bg-ink px-5 text-label font-bold text-bg transition-colors hover:bg-secondary">
+              {P.check.registerCta} →
+            </a>
+          </div>
+        )}
+        {typeof state === 'object' && <p className="rounded-xl bg-secondary-2 p-4 text-body">{state.error}</p>}
+      </div>
+    </form>
+  );
+}
+
+function Details({ stall, share, setShare, person, setPerson, onBooked }: {
+  stall: Stall | null; share: boolean; setShare: (v: boolean) => void; person: Registrant | null; setPerson: (r: Registrant | null) => void;
+  onBooked: (id: string) => void;
+}) {
+  const [pay, setPay] = useState<PayState>('idle');
   if (!stall) {
     return (
       <div className="rounded-[28px] border-2 border-dashed border-ink/40 p-6 md:p-8">
@@ -111,22 +232,68 @@ function Details({ stall, share, setShare }: { stall: Stall | null; share: boole
   const k = KINDS[stall.kind];
   const corner = CORNERS.includes(stall.id);
   const price = stallPrice(stall, share);
+  const fee = platformFee(price);
+  const total = price + fee;
+  const busy = pay === 'starting' || pay === 'paying' || pay === 'verifying';
 
-  const submit = (e: React.FormEvent<HTMLFormElement>) => {
+  // Server creates the Route order (and re-checks registration, price and availability);
+  // Razorpay checkout takes the money; the server verifies the signature and books the stall.
+  const submit = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
+    if (!person || busy) return;
     const data = new FormData(e.currentTarget);
-    const lines = [
-      `Stall: ${stall.id} (${describe(stall)})`,
-      `Price: ${rupees(price)} incl. GST`,
-      '',
-      ...[...STALL_FIELDS, ...OPERATOR_FIELDS].map((f) => `${f.label}: ${String(data.get(f.name) ?? '').trim()}`),
-      `Open to sharing: ${share ? `Yes (includes ${rupees(SHARE_SURCHARGE)} sharing charge; sharer pays the booker directly)` : 'No'}`,
-      `Message: ${String(data.get('message') ?? '').trim()}`,
-    ];
-    const subject = `Stall booking request: Stall ${stall.id}`;
-    window.location.href = `mailto:${STALL_EMAIL}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(lines.join('\n'))}`;
-    setSent(true);
+    const v = (name: string) => String(data.get(name) ?? '').trim();
+    setPay('starting');
+    try {
+      await loadRazorpay();
+      const order = await postJson<StallOrder>(`${STALL_API}/order`, {
+        phone: person.phone, stall_id: stall.id, business_name: v('company'), display_items: v('category'),
+        operator_name: v('operatorName'), operator_phone: v('operatorPhone'), message: v('message'),
+      }, P.pay.failed);
+      if (!window.Razorpay) throw new Error(P.pay.scriptFailed);
+
+      const checkout = new window.Razorpay({
+        key: order.key_id,
+        order_id: order.order_id,
+        amount: order.amount,
+        currency: order.currency,
+        name: 'Bidyuth 2027',
+        description: `Stall ${stall.id}`,
+        image: checkoutLogo,
+        prefill: { name: order.name, email: order.email, contact: order.phone },
+        theme: { color: '#00615E' }, // Bidyuth logo teal
+        // matches the server's 15-minute stall hold, so the window can't be paid long after it lapses
+        timeout: 900,
+        handler: async (r: RazorpaySuccess) => {
+          setPay('verifying');
+          try {
+            const res = await postJson<StallVerify>(`${STALL_API}/verify`, r, P.pay.unconfirmed(r.razorpay_payment_id));
+            if (res.status === 'paid') { setPay({ paid: res.payment_id }); onBooked(stall.id); }
+            else { setPay({ error: res.status === 'refunded' ? P.pay.refunded : P.pay.conflict }); onBooked(stall.id); }
+          } catch {
+            setPay({ error: P.pay.unconfirmed(r.razorpay_payment_id) });
+          }
+        },
+        modal: { ondismiss: () => setPay((s) => (s === 'paying' ? { error: P.pay.cancelled } : s)) },
+      });
+      setPay('paying');
+      checkout.open();
+    } catch (err) {
+      setPay({ error: err instanceof Error ? err.message : P.pay.failed });
+    }
   };
+
+  if (typeof pay === 'object' && 'paid' in pay) {
+    return (
+      <div className="rounded-[28px] border-2 border-ink bg-bg-alt p-6 md:p-8" role="status">
+        <Bolt className="h-8 w-8 text-secondary" />
+        <p className="display mt-4 text-display-md">{P.pay.paidTitle}</p>
+        <p className="mt-3 text-body">{P.pay.paidBody(stall.id, rupees(total))}</p>
+        <p className="mono mt-4 text-label opacity-70">{P.pay.paymentRef}</p>
+        <p className="break-all font-bold">{pay.paid}</p>
+      </div>
+    );
+  }
 
   return (
     <div className="rounded-[28px] border-2 border-ink bg-bg-alt p-6 md:p-8">
@@ -146,8 +313,8 @@ function Details({ stall, share, setShare }: { stall: Stall | null; share: boole
           <dt className="mono text-label opacity-70">Price</dt>
           <dd className="font-bold tabular-nums">
             {rupees(price)}
-            {corner && <span className="block text-label font-normal opacity-70">Base {rupees(k.price)} + 25%</span>}
             {share && <span className="block text-label font-normal opacity-70">Incl. {rupees(SHARE_SURCHARGE)} sharing</span>}
+            <span className="block text-label font-normal opacity-70">+ {P.pay.feeLabel}</span>
           </dd>
         </div>
       </dl>
@@ -155,19 +322,27 @@ function Details({ stall, share, setShare }: { stall: Stall | null; share: boole
         {STALL_INCLUDES.map((t) => <li key={t}>{t}</li>)}
       </ul>
 
+      {!person ? <RegistrantCheck onFound={setPerson} /> : (
       <form id="stall-form" onSubmit={submit} className="mt-8 flex flex-col gap-4 border-t-2 border-ink pt-6">
         <h2 className="display text-display-xs">{P.formTitle}</h2>
+        <div className="rounded-2xl border-2 border-ink bg-bg p-4">
+          <p className="mono mb-3 text-label opacity-70">{P.check.found} · {person.phone}</p>
+          <dl className="grid gap-x-4 gap-y-2 sm:grid-cols-[auto_1fr]">
+            {REGISTERED_FIELDS.map((f) => (
+              <div key={f.label} className="contents">
+                <dt className="mono text-label font-bold">{f.label}</dt>
+                <dd className="break-words text-body">{registrantValue(person, f.from) || '-'}</dd>
+              </div>
+            ))}
+          </dl>
+          <button type="button" onClick={() => setPerson(null)} className="mono mt-3 min-h-11 text-label font-bold underline underline-offset-4 hover:text-secondary">
+            {P.check.change}
+          </button>
+        </div>
         {STALL_FIELDS.map((f) => (
           <label key={f.name} className="flex flex-col gap-1">
             <span className="mono text-label font-bold">{f.label}</span>
-            <input
-              name={f.name}
-              type={f.type}
-              autoComplete={f.autoComplete}
-              required
-              maxLength={120}
-              className="min-h-11 rounded-xl border-2 border-ink bg-bg px-3 text-body focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-secondary"
-            />
+            <input name={f.name} type={f.type} autoComplete={f.autoComplete} required maxLength={120} className={FIELD} />
           </label>
         ))}
         <fieldset className="mt-2 flex flex-col gap-4">
@@ -187,23 +362,36 @@ function Details({ stall, share, setShare }: { stall: Stall | null; share: boole
             </label>
           ))}
         </fieldset>
-        <fieldset className="mt-2 flex flex-col gap-3">
+        {SHARE_ENABLED && <fieldset className="mt-2 flex flex-col gap-3">
           <legend className="display mb-1 text-display-xs">{P.shareTitle}</legend>
           <label className="flex min-h-11 cursor-pointer items-center gap-3">
             <input type="checkbox" name="share" checked={share} onChange={(e) => setShare(e.target.checked)} className="h-5 w-5 shrink-0 accent-[var(--secondary)]" />
             <span className="text-body">{P.shareLabel}</span>
           </label>
           {share && <p className="rounded-xl bg-secondary-2 p-4 text-body">{P.shareNote(rupees(SHARE_SURCHARGE), rupees(price))}</p>}
-        </fieldset>
+        </fieldset>}
         <label className="flex flex-col gap-1">
           <span className="mono text-label font-bold">Message (optional)</span>
           <textarea name="message" rows={3} maxLength={1000} className="rounded-xl border-2 border-ink bg-bg px-3 py-2 text-body focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-secondary" />
         </label>
-        <button type="submit" className="mono mt-2 inline-flex min-h-12 items-center justify-center gap-2 rounded-full bg-secondary px-6 text-label font-bold text-bg transition-colors hover:bg-ink">
-          {P.submit} <Bolt className="h-4 w-4" />
+        <button
+          type="submit"
+          disabled={busy}
+          className="mono mt-2 inline-flex min-h-12 items-center justify-center gap-2 rounded-full bg-secondary px-6 text-label font-bold text-bg transition-colors hover:bg-ink disabled:cursor-wait disabled:opacity-60"
+        >
+          {P.pay.button(rupees(total))} <Bolt className="h-4 w-4" />
         </button>
-        <p role="status" className="text-body opacity-80">{sent ? P.sentNote : ''}</p>
+        <div role="status" aria-live="polite">
+          {(pay === 'starting' || pay === 'verifying') && (
+            <div className="flex flex-col gap-2">
+              <p className="text-body opacity-80">{pay === 'starting' ? P.pay.starting : P.pay.verifying}</p>
+              <div className="h-11 animate-pulse rounded-xl bg-ink/10 motion-reduce:animate-none" />
+            </div>
+          )}
+          {typeof pay === 'object' && 'error' in pay && <p className="rounded-xl bg-secondary-2 p-4 text-body">{pay.error}</p>}
+        </div>
       </form>
+      )}
     </div>
   );
 }
@@ -211,7 +399,21 @@ function Details({ stall, share, setShare }: { stall: Stall | null; share: boole
 export function StallsPage() {
   const [selected, setSelected] = useState<Stall | null>(null);
   const [share, setShare] = useState(false);
+  // kept across stall changes so a delegate only checks their number once
+  const [person, setPerson] = useState<Registrant | null>(null);
+  const [booked, setBooked] = useState<string[]>(BOOKED);
   const pick = (s: Stall) => { setSelected(s); setShare(false); };
+  const markBooked = (id: string) => setBooked((b) => (b.includes(id) ? b : [...b, id]));
+
+  // Paid stalls from kaizen-events. If this fails the plan still works: the server refuses a taken stall.
+  useEffect(() => {
+    const ctrl = new AbortController();
+    fetch(`${STALL_API}/booked`, { signal: ctrl.signal })
+      .then((r) => (r.ok ? r.json() : null))
+      .then((d) => d && Array.isArray(d.booked) && setBooked([...new Set([...BOOKED, ...d.booked])]))
+      .catch(() => {});
+    return () => ctrl.abort();
+  }, []);
   return (
     <>
       <a href="#main" className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-[130] focus:rounded-full focus:bg-secondary focus:text-bg focus:px-4 focus:py-2">
@@ -230,10 +432,10 @@ export function StallsPage() {
           <div className="mt-12 grid gap-10 lg:grid-cols-[1.25fr_1fr] lg:gap-16">
             <section aria-label={P.planLabel} className="min-w-0">
               <Legend />
-              <Plan selected={selected} onPick={pick} />
+              <Plan selected={selected} onPick={pick} booked={booked} />
             </section>
             <section aria-live="polite" className="lg:sticky lg:top-28 lg:self-start">
-              <Details key={selected?.id ?? 'none'} stall={selected} share={share} setShare={setShare} />
+              <Details key={selected?.id ?? 'none'} stall={selected} share={share} setShare={setShare} person={person} setPerson={setPerson} onBooked={markBooked} />
             </section>
           </div>
         </div>
@@ -242,7 +444,7 @@ export function StallsPage() {
       {/* phones: the details sit below the plan, so a bar points to them */}
       {selected && (
         <div className="fixed inset-x-3 bottom-3 z-[60] flex items-center justify-between gap-3 rounded-full border-2 border-ink bg-bg py-1.5 pl-5 pr-1.5 lg:hidden">
-          <span className="mono text-label font-bold">Stall {selected.id} · {rupees(stallPrice(selected, share))}</span>
+          <span className="mono text-label font-bold">Stall {selected.id} · {rupees(stallPrice(selected, share) + platformFee(stallPrice(selected, share)))}</span>
           <a href="#stall-form" className="mono inline-flex min-h-11 items-center rounded-full bg-secondary px-4 text-label font-bold text-bg">Continue</a>
         </div>
       )}
