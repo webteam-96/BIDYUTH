@@ -11,9 +11,7 @@ export const KINDS: Record<StallKind, { label: string; size: string; price: numb
   green: { label: 'Standard stall', size: '2 m × 2 m', price: 20000 },
 };
 
-/** Corner premium on the base price. */
-export const CORNER_PREMIUM = 0.25;
-// corners confirmed by the committee; keep in sync with StallBookingController.CornerStalls
+// corner stalls are reserved for sponsors and can't be booked here; keep in sync with StallBookingController.CornerStalls
 export const CORNERS = ['S8', 'S9', 'S10', 'S11', 'S28', 'S33', 'S70', 'S71', 'S72', 'S73', 'L4', 'L11'];
 
 /** Stalls already taken: add numbers here as bookings are confirmed. */
@@ -90,17 +88,10 @@ export const LANDMARKS = [
 ] as const;
 export const HAND_WASH = { label: 'Hand wash', x: 591, y: 1085, w: 150, h: 32 };
 
-/**
- * Stall sharing is hidden for now. The online payment does not charge the sharing surcharge,
- * so turning this back on also needs the server price (StallBookingController) to include it.
- */
-export const SHARE_ENABLED = false;
-
-/** Added to the booker's price when they choose to share the stall. */
+/** Added to the base price when the booker chooses to share; the platform fee is charged on the total. Server: StallBookingController.ShareSurcharge. */
 export const SHARE_SURCHARGE = 5000;
 
-export const stallPrice = (s: Stall, share = false) =>
-  Math.round(KINDS[s.kind].price * (CORNERS.includes(s.id) ? 1 + CORNER_PREMIUM : 1)) + (share ? SHARE_SURCHARGE : 0);
+export const stallPrice = (s: Stall, share = false) => KINDS[s.kind].price + (share ? SHARE_SURCHARGE : 0);
 
 export const STALLS_PAGE = {
   label: 'Stalls',
@@ -108,10 +99,10 @@ export const STALLS_PAGE = {
   titleAccent: 'stall',
   intro: 'Pick a stall on the hall plan to see its size and price, then send your booking request. The team confirms every booking by email.',
   planLabel: 'White Petals hall plan',
-  legend: { available: 'Available', selected: 'Selected', booked: 'Booked', corner: 'Corner (+25%)' },
+  legend: { available: 'Available', selected: 'Selected', booked: 'Booked', corner: 'Reserved for sponsors' },
   emptyTitle: 'No stall selected',
   emptyBody: 'Tap any open stall on the plan.',
-  corner: 'Corner stall',
+  reserved: 'Reserved for sponsors',
   formTitle: 'Your details',
   pay: {
     button: (total: string) => `Pay ${total}`,

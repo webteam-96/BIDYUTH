@@ -4,7 +4,7 @@ import checkoutLogo from './assets/bidyuth-mark-256.png?inline';
 import { UI, URLS } from './data/event';
 import {
   BOOKED, CORNERS, HALL, HAND_WASH, KINDS, LANDMARKS, OPERATOR_FIELDS, REGISTERED_FIELDS, REGISTRANT_CHECK_URL, STALL_API,
-  STALL_FIELDS, STALL_INCLUDES, STALLS, STALLS_PAGE as P, SHARE_ENABLED, SHARE_SURCHARGE, platformFee, registrantValue, stallPrice,
+  STALL_FIELDS, STALL_INCLUDES, STALLS, STALLS_PAGE as P, SHARE_SURCHARGE, platformFee, registrantValue, stallPrice,
   type Registrant, type Stall,
 } from './data/stalls';
 import { SectionLabel } from './components/SplitText';
@@ -20,12 +20,12 @@ const box = (b: { x: number; y: number; w: number; h: number }) => ({
   height: pct(b.h, HALL.h),
 });
 const rupees = (n: number) => `₹${n.toLocaleString('en-IN')}`;
-const describe = (s: Stall) => `${KINDS[s.kind].label}, ${KINDS[s.kind].size}${CORNERS.includes(s.id) ? `, ${P.corner.toLowerCase()}` : ''}`;
+const describe = (s: Stall) => `${KINDS[s.kind].label}, ${KINDS[s.kind].size}`;
 
 function tone(s: Stall, selected: boolean, booked: boolean) {
+  if (CORNERS.includes(s.id)) return 'cursor-not-allowed bg-secondary-2';
   if (booked || s.disabled) return 'cursor-not-allowed bg-ink/15 text-ink/50 line-through';
   if (selected) return 'bg-secondary text-bg';
-  if (CORNERS.includes(s.id)) return 'bg-secondary-2 hover:bg-secondary hover:text-bg';
   // light tints of the hall layout PDF's blue/green, with dark borders in the same hue
   return s.kind === 'blue' ? 'bg-[#DCE1FF] !border-[#0000B3] hover:bg-secondary hover:text-bg' : 'bg-[#D6F5D6] !border-[#007A00] hover:bg-secondary hover:text-bg';
 }
@@ -60,14 +60,15 @@ function Plan({ selected, onPick, booked }: { selected: Stall | null; onPick: (s
         </div>
         {STALLS.map((s) => {
           const isBooked = booked.includes(s.id);
+          const isReserved = CORNERS.includes(s.id);
           const isSel = selected?.id === s.id;
           return (
             <button
               key={s.id}
               type="button"
-              disabled={isBooked || s.disabled}
+              disabled={isBooked || isReserved || s.disabled}
               aria-pressed={isSel}
-              aria-label={`Stall ${s.id}: ${s.disabled ? 'not open for booking' : isBooked ? P.legend.booked : `${describe(s)}, ${rupees(stallPrice(s))}`}`}
+              aria-label={`Stall ${s.id}: ${s.disabled ? 'not open for booking' : isReserved ? P.reserved : isBooked ? P.legend.booked : `${describe(s)}, ${rupees(stallPrice(s))}`}`}
               onClick={() => onPick(s)}
               className={`mono absolute flex items-center justify-center border border-ink text-label font-bold transition-colors focus-visible:z-10 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink ${tone(s, isSel, isBooked)}`}
               style={box(s)}
@@ -230,7 +231,6 @@ function Details({ stall, share, setShare, person, setPerson, onBooked }: {
     );
   }
   const k = KINDS[stall.kind];
-  const corner = CORNERS.includes(stall.id);
   const price = stallPrice(stall, share);
   const fee = platformFee(price);
   const total = price + fee;
@@ -247,7 +247,7 @@ function Details({ stall, share, setShare, person, setPerson, onBooked }: {
     try {
       await loadRazorpay();
       const order = await postJson<StallOrder>(`${STALL_API}/order`, {
-        phone: person.phone, stall_id: stall.id, business_name: v('company'), display_items: v('category'),
+        phone: person.phone, stall_id: stall.id, share, business_name: v('company'), display_items: v('category'),
         operator_name: v('operatorName'), operator_phone: v('operatorPhone'), message: v('message'),
       }, P.pay.failed);
       if (!window.Razorpay) throw new Error(P.pay.scriptFailed);
@@ -302,7 +302,6 @@ function Details({ stall, share, setShare, person, setPerson, onBooked }: {
           <p className="mono text-label opacity-70">{k.label}</p>
           <p className="display text-display-md">{stall.id}</p>
         </div>
-        {corner && <span className="sticker rotate-3 bg-secondary-2">{P.corner}</span>}
       </div>
       <dl className="mt-6 grid grid-cols-2 gap-px overflow-hidden rounded-2xl border-2 border-ink bg-ink">
         <div className="bg-bg p-4">
@@ -313,7 +312,6 @@ function Details({ stall, share, setShare, person, setPerson, onBooked }: {
           <dt className="mono text-label opacity-70">Price</dt>
           <dd className="font-bold tabular-nums">
             {rupees(price)}
-            {share && <span className="block text-label font-normal opacity-70">Incl. {rupees(SHARE_SURCHARGE)} sharing</span>}
             <span className="block text-label font-normal opacity-70">+ {P.pay.feeLabel}</span>
           </dd>
         </div>
@@ -362,14 +360,14 @@ function Details({ stall, share, setShare, person, setPerson, onBooked }: {
             </label>
           ))}
         </fieldset>
-        {SHARE_ENABLED && <fieldset className="mt-2 flex flex-col gap-3">
+        <fieldset className="mt-2 flex flex-col gap-3">
           <legend className="display mb-1 text-display-xs">{P.shareTitle}</legend>
           <label className="flex min-h-11 cursor-pointer items-center gap-3">
             <input type="checkbox" name="share" checked={share} onChange={(e) => setShare(e.target.checked)} className="h-5 w-5 shrink-0 accent-[var(--secondary)]" />
             <span className="text-body">{P.shareLabel}</span>
           </label>
           {share && <p className="rounded-xl bg-secondary-2 p-4 text-body">{P.shareNote(rupees(SHARE_SURCHARGE), rupees(price))}</p>}
-        </fieldset>}
+        </fieldset>
         <label className="flex flex-col gap-1">
           <span className="mono text-label font-bold">Message (optional)</span>
           <textarea name="message" rows={3} maxLength={1000} className="rounded-xl border-2 border-ink bg-bg px-3 py-2 text-body focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-secondary" />
