@@ -12,7 +12,7 @@ export const KINDS: Record<StallKind, { label: string; size: string; price: numb
 };
 
 // corner stalls are reserved for sponsors and can't be booked here; keep in sync with StallBookingController.CornerStalls
-export const CORNERS = ['S8', 'S9', 'S10', 'S11', 'S28', 'S33', 'S70', 'S71', 'S72', 'S73', 'L4', 'L11'];
+export const CORNERS = ['S8', 'S23', 'S24', 'S39', 'S40', 'S55', 'S56', 'S71', 'S72', 'S76', 'L4', 'L11'];
 
 /** Stalls already taken: add numbers here as bookings are confirmed. */
 export const BOOKED: string[] = [];
@@ -60,17 +60,16 @@ const LAYOUT: Stall[] = [
 /**
  * Numbers come from position, so they always read in order on the plan:
  * large L1–L18 = left wall top→bottom, then right wall top→bottom;
- * standard S1–S76 = row by row from the top, left→right (a wall stall joins the row level with it).
+ * standard S1–S76 = top wall row left→right (S1–S7), then each island column top→bottom, left column first
+ * (S8–S71), then the left wall stall (S72), the bottom row left→right (S73–S75) and the right wall stall (S76).
  * The server (StallBookingController) accepts exactly L1–L18 and S1–S76.
  */
 function numbered(layout: Stall[]): Stall[] {
   const large = layout.filter((s) => s.kind === 'blue').sort((a, b) => a.x - b.x || a.y - b.y);
-  const standard = layout.filter((s) => s.kind === 'green' && !s.disabled).sort((a, b) => a.y - b.y);
-  // group into rows: a stall more than 20 units below the row's first stall starts a new row
-  let row = 0, rowTop = -Infinity;
-  const rowOf = new Map<Stall, number>();
-  for (const s of standard) { if (s.y - rowTop > 20) { row++; rowTop = s.y; } rowOf.set(s, row); }
-  standard.sort((a, b) => rowOf.get(a)! - rowOf.get(b)! || a.x - b.x);
+  const green = layout.filter((s) => s.kind === 'green' && !s.disabled);
+  const group = (s: Stall) =>
+    islands.includes(s) ? 1 : s.y < HALL.y + 40 ? 0 : s.y > HALL.y + HALL.h - 80 ? 3 : s.x < HALL.x + HALL.w / 2 ? 2 : 4;
+  const standard = green.sort((a, b) => group(a) - group(b) || a.x - b.x || a.y - b.y);
   const ids = new Map<Stall, string>([
     ...large.map((s, i): [Stall, string] => [s, `L${i + 1}`]),
     ...standard.map((s, i): [Stall, string] => [s, `S${i + 1}`]),
@@ -139,7 +138,16 @@ export const STALLS_PAGE = {
   shareTitle: 'Share this stall',
   shareLabel: 'I am open to sharing this stall with another delegate',
   shareNote: (surcharge: string, total: string) =>
-    `Sharing adds ${surcharge}, so you pay ${total} in full to book the stall. If another delegate agrees to share it, they pay their share directly to you. That arrangement is between the two of you, not the organisers.`,
+    `Sharing adds ${surcharge}, so you pay ${total} in full to book the stall. Any split of the cost with the delegate you share with is between the two of you, not the organisers.`,
+  partner: {
+    label: 'Mobile number of the delegate sharing with you',
+    submit: 'Check their registration',
+    found: 'Sharing with',
+    change: 'Share with someone else',
+    missing: 'This number is not registered for Bidyuth 2027. They need to register for the event first.',
+    self: "Enter the other delegate's number, not your own.",
+    required: 'Add the registered delegate you are sharing with, or untick sharing.',
+  },
 };
 
 export const OPERATOR_FIELDS = [

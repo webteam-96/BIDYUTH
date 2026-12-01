@@ -82,7 +82,7 @@ function Login({ onToken }: { onToken: (t: string) => void }) {
 }
 
 interface StallBooking {
-  id: string; stall_id: string; stall_kind: string; is_shared: boolean;
+  id: string; stall_id: string; stall_kind: string; is_shared: boolean; share_name: string | null; share_phone: string | null; share_email: string | null;
   base_price: number; platform_fee: number; total_amount: number;
   status: 'paid' | 'pending' | 'abandoned' | 'refunded' | 'conflict';
   name: string; phone: string; email: string; business_category: string | null; cct: string | null; chapter: string | null;
@@ -99,7 +99,7 @@ const STATUS_TONE: Record<StallBooking['status'], string> = {
 
 const COLUMNS: [string, (b: StallBooking) => string][] = [
   ['Stall', (b) => b.stall_id],
-  ['Sharing', (b) => (b.is_shared ? 'Yes' : 'No')],
+  ['Shared with', (b) => (b.is_shared ? `${b.share_name ?? ''}, ${b.share_phone ?? ''}${b.share_email ? `, ${b.share_email}` : ''}` : '-')],
   ['Status', (b) => STATUS_LABEL[b.status]],
   ['Name', (b) => b.name],
   ['Phone', (b) => b.phone],

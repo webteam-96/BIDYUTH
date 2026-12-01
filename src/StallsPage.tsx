@@ -217,11 +217,81 @@ function RegistrantCheck({ onFound }: { onFound: (r: Registrant) => void }) {
   );
 }
 
+/** Finds the delegate sharing the stall; must be a paid registrant too, and not the booker. */
+function PartnerCheck({ booker, partner, setPartner }: { booker: Registrant; partner: Registrant | null; setPartner: (r: Registrant | null) => void }) {
+  const [phone, setPhone] = useState('');
+  const [state, setState] = useState<CheckState>('idle');
+  const digits = (v: string) => v.replace(/\D/g, '').slice(-10);
+
+  const check = async () => {
+    if (digits(phone).length < 10) return setState({ error: P.check.invalid });
+    if (digits(phone) === digits(booker.phone)) return setState({ error: P.partner.self });
+    setState('checking');
+    try {
+      const found = await checkRegistrant(phone);
+      if (found) { setPartner(found); setState('idle'); } else setState('missing');
+    } catch (err) {
+      setState({ error: err instanceof Error ? err.message : P.check.failed });
+    }
+  };
+
+  if (partner) {
+    return (
+      <div className="rounded-2xl border-2 border-ink bg-bg p-4">
+        <p className="mono mb-3 text-label opacity-70">{P.partner.found} · {partner.phone}</p>
+        <dl className="grid gap-x-4 gap-y-2 sm:grid-cols-[auto_1fr]">
+          {REGISTERED_FIELDS.map((f) => (
+            <div key={f.label} className="contents">
+              <dt className="mono text-label font-bold">{f.label}</dt>
+              <dd className="break-words text-body">{registrantValue(partner, f.from) || '-'}</dd>
+            </div>
+          ))}
+        </dl>
+        <button type="button" onClick={() => { setPartner(null); setPhone(''); }} className="mono mt-3 min-h-11 text-label font-bold underline underline-offset-4 hover:text-secondary">
+          {P.partner.change}
+        </button>
+      </div>
+    );
+  }
+
+  return (
+    <div className="flex flex-col gap-3">
+      <label className="flex flex-col gap-1">
+        <span className="mono text-label font-bold">{P.partner.label}</span>
+        <input
+          type="tel"
+          inputMode="tel"
+          autoComplete="off"
+          maxLength={20}
+          value={phone}
+          onChange={(e) => { setPhone(e.target.value); if (state !== 'checking') setState('idle'); }}
+          onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); check(); } }}
+          className={FIELD}
+        />
+      </label>
+      <button
+        type="button"
+        onClick={check}
+        disabled={state === 'checking'}
+        className="mono inline-flex min-h-11 items-center justify-center rounded-full border-2 border-ink px-5 text-label font-bold transition-colors hover:bg-ink hover:text-bg disabled:cursor-wait disabled:opacity-60"
+      >
+        {P.partner.submit}
+      </button>
+      <div role="status" aria-live="polite">
+        {state === 'checking' && <div aria-label={P.check.checking} className="h-11 animate-pulse rounded-xl bg-ink/10 motion-reduce:animate-none" />}
+        {state === 'missing' && <p className="rounded-xl bg-secondary-2 p-4 text-body">{P.partner.missing}</p>}
+        {typeof state === 'object' && <p className="rounded-xl bg-secondary-2 p-4 text-body">{state.error}</p>}
+      </div>
+    </div>
+  );
+}
+
 function Details({ stall, share, setShare, person, setPerson, onBooked }: {
   stall: Stall | null; share: boolean; setShare: (v: boolean) => void; person: Registrant | null; setPerson: (r: Registrant | null) => void;
   onBooked: (id: string) => void;
 }) {
   const [pay, setPay] = useState<PayState>('idle');
+  const [partner, setPartner] = useState<Registrant | null>(null);
   if (!stall) {
     return (
       <div className="rounded-[28px] border-2 border-dashed border-ink/40 p-6 md:p-8">
@@ -241,13 +311,14 @@ function Details({ stall, share, setShare, person, setPerson, onBooked }: {
   const submit = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
     if (!person || busy) return;
+    if (share && !partner) return setPay({ error: P.partner.required });
     const data = new FormData(e.currentTarget);
     const v = (name: string) => String(data.get(name) ?? '').trim();
     setPay('starting');
     try {
       await loadRazorpay();
       const order = await postJson<StallOrder>(`${STALL_API}/order`, {
-        phone: person.phone, stall_id: stall.id, share, business_name: v('company'), display_items: v('category'),
+        phone: person.phone, stall_id: stall.id, share, share_phone: share ? partner?.phone : undefined, business_name: v('company'), display_items: v('category'),
         operator_name: v('operatorName'), operator_phone: v('operatorPhone'), message: v('message'),
       }, P.pay.failed);
       if (!window.Razorpay) throw new Error(P.pay.scriptFailed);
@@ -363,10 +434,11 @@ function Details({ stall, share, setShare, person, setPerson, onBooked }: {
         <fieldset className="mt-2 flex flex-col gap-3">
           <legend className="display mb-1 text-display-xs">{P.shareTitle}</legend>
           <label className="flex min-h-11 cursor-pointer items-center gap-3">
-            <input type="checkbox" name="share" checked={share} onChange={(e) => setShare(e.target.checked)} className="h-5 w-5 shrink-0 accent-[var(--secondary)]" />
+            <input type="checkbox" name="share" checked={share} onChange={(e) => { setShare(e.target.checked); if (!e.target.checked) setPartner(null); }} className="h-5 w-5 shrink-0 accent-[var(--secondary)]" />
             <span className="text-body">{P.shareLabel}</span>
           </label>
           {share && <p className="rounded-xl bg-secondary-2 p-4 text-body">{P.shareNote(rupees(SHARE_SURCHARGE), rupees(price))}</p>}
+          {share && <PartnerCheck booker={person} partner={partner} setPartner={setPartner} />}
         </fieldset>
         <label className="flex flex-col gap-1">
           <span className="mono text-label font-bold">Message (optional)</span>
