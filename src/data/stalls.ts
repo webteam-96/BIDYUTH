@@ -11,8 +11,8 @@ export const KINDS: Record<StallKind, { label: string; size: string; price: numb
   green: { label: 'Standard stall', size: '2 m × 2 m', price: 20000 },
 };
 
-// corner stalls are reserved for sponsors and can't be booked here; keep in sync with StallBookingController.CornerStalls
-export const CORNERS = ['S8', 'S23', 'S24', 'S39', 'S40', 'S55', 'S56', 'S71', 'S72', 'S76', 'L4', 'L11'];
+// premium stalls cost double the base price (sharing surcharge unchanged); keep in sync with StallBookingController.PremiumStalls
+export const PREMIUM = ['S8', 'S12', 'S13', 'S23', 'S24', 'S39', 'S40', 'S55', 'S56', 'S71', 'S72', 'S76', 'L4', 'L9', 'L11'];
 
 /** Stalls already taken: add numbers here as bookings are confirmed. */
 export const BOOKED: string[] = [];
@@ -90,7 +90,8 @@ export const HAND_WASH = { label: 'Hand wash', x: 591, y: 1085, w: 150, h: 32 };
 /** Added to the base price when the booker chooses to share; the platform fee is charged on the total. Server: StallBookingController.ShareSurcharge. */
 export const SHARE_SURCHARGE = 5000;
 
-export const stallPrice = (s: Stall, share = false) => KINDS[s.kind].price + (share ? SHARE_SURCHARGE : 0);
+export const isPremium = (s: Stall) => PREMIUM.includes(s.id);
+export const stallPrice = (s: Stall, share = false) => KINDS[s.kind].price * (isPremium(s) ? 2 : 1) + (share ? SHARE_SURCHARGE : 0);
 
 export const STALLS_PAGE = {
   label: 'Stalls',
@@ -98,10 +99,10 @@ export const STALLS_PAGE = {
   titleAccent: 'stall',
   intro: 'Pick a stall on the hall plan to see its size and price, then send your booking request. The team confirms every booking by email.',
   planLabel: 'White Petals hall plan',
-  legend: { available: 'Available', selected: 'Selected', booked: 'Booked', corner: 'Reserved for sponsors' },
+  legend: { available: 'Available', selected: 'Selected', booked: 'Booked', premium: 'Premium stall' },
+  premium: 'Premium',
   emptyTitle: 'No stall selected',
   emptyBody: 'Tap any open stall on the plan.',
-  reserved: 'Reserved for sponsors',
   formTitle: 'Your details',
   pay: {
     button: (total: string) => `Pay ${total}`,
@@ -153,12 +154,6 @@ export const STALLS_PAGE = {
 export const OPERATOR_FIELDS = [
   { name: 'operatorName', label: 'Operator name', type: 'text', autoComplete: 'off' },
   { name: 'operatorPhone', label: 'Operator phone', type: 'tel', autoComplete: 'off' },
-] as const;
-
-/** Typed by the booker; the rest of their details come from their event registration. */
-export const STALL_FIELDS = [
-  { name: 'company', label: 'Business name', type: 'text', autoComplete: 'organization' },
-  { name: 'category', label: 'What will you display or sell?', type: 'text', autoComplete: 'off' },
 ] as const;
 
 /** Only delegates with a paid Bidyuth registration can book; this kaizen-events endpoint confirms the phone. */

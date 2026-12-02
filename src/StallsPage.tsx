@@ -3,8 +3,8 @@ import { useEffect, useState } from 'react';
 import checkoutLogo from './assets/bidyuth-mark-256.png?inline';
 import { UI, URLS } from './data/event';
 import {
-  BOOKED, CORNERS, HALL, HAND_WASH, KINDS, LANDMARKS, OPERATOR_FIELDS, REGISTERED_FIELDS, REGISTRANT_CHECK_URL, STALL_API,
-  STALL_FIELDS, STALL_INCLUDES, STALLS, STALLS_PAGE as P, SHARE_SURCHARGE, platformFee, registrantValue, stallPrice,
+  BOOKED, HALL, HAND_WASH, KINDS, LANDMARKS, OPERATOR_FIELDS, REGISTERED_FIELDS, REGISTRANT_CHECK_URL, STALL_API,
+  STALL_INCLUDES, STALLS, STALLS_PAGE as P, SHARE_SURCHARGE, isPremium, platformFee, registrantValue, stallPrice,
   type Registrant, type Stall,
 } from './data/stalls';
 import { SectionLabel } from './components/SplitText';
@@ -20,12 +20,12 @@ const box = (b: { x: number; y: number; w: number; h: number }) => ({
   height: pct(b.h, HALL.h),
 });
 const rupees = (n: number) => `₹${n.toLocaleString('en-IN')}`;
-const describe = (s: Stall) => `${KINDS[s.kind].label}, ${KINDS[s.kind].size}`;
+const describe = (s: Stall) => `${isPremium(s) ? `${P.premium} ` : ''}${KINDS[s.kind].label}, ${KINDS[s.kind].size}`;
 
 function tone(s: Stall, selected: boolean, booked: boolean) {
-  if (CORNERS.includes(s.id)) return 'cursor-not-allowed bg-secondary-2';
   if (booked || s.disabled) return 'cursor-not-allowed bg-ink/15 text-ink/50 line-through';
   if (selected) return 'bg-secondary text-bg';
+  if (isPremium(s)) return 'bg-secondary-2 hover:bg-secondary hover:text-bg';
   // light tints of the hall layout PDF's blue/green, with dark borders in the same hue
   return s.kind === 'blue' ? 'bg-[#DCE1FF] !border-[#0000B3] hover:bg-secondary hover:text-bg' : 'bg-[#D6F5D6] !border-[#007A00] hover:bg-secondary hover:text-bg';
 }
@@ -60,15 +60,14 @@ function Plan({ selected, onPick, booked }: { selected: Stall | null; onPick: (s
         </div>
         {STALLS.map((s) => {
           const isBooked = booked.includes(s.id);
-          const isReserved = CORNERS.includes(s.id);
           const isSel = selected?.id === s.id;
           return (
             <button
               key={s.id}
               type="button"
-              disabled={isBooked || isReserved || s.disabled}
+              disabled={isBooked || s.disabled}
               aria-pressed={isSel}
-              aria-label={`Stall ${s.id}: ${s.disabled ? 'not open for booking' : isReserved ? P.reserved : isBooked ? P.legend.booked : `${describe(s)}, ${rupees(stallPrice(s))}`}`}
+              aria-label={`Stall ${s.id}: ${s.disabled ? 'not open for booking' : isBooked ? P.legend.booked : `${describe(s)}, ${rupees(stallPrice(s))}`}`}
               onClick={() => onPick(s)}
               className={`mono absolute flex items-center justify-center border border-ink text-label font-bold transition-colors focus-visible:z-10 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink ${tone(s, isSel, isBooked)}`}
               style={box(s)}
@@ -86,7 +85,7 @@ function Legend() {
   const items = [
     ['bg-[#DCE1FF] !border-[#0000B3]', `${KINDS.blue.label} ${KINDS.blue.size}`],
     ['bg-[#D6F5D6] !border-[#007A00]', `${KINDS.green.label} ${KINDS.green.size}`],
-    ['bg-secondary-2', P.legend.corner],
+    ['bg-secondary-2', P.legend.premium],
     ['bg-secondary', P.legend.selected],
     ['bg-ink/15', P.legend.booked],
   ];
@@ -318,8 +317,7 @@ function Details({ stall, share, setShare, person, setPerson, onBooked }: {
     try {
       await loadRazorpay();
       const order = await postJson<StallOrder>(`${STALL_API}/order`, {
-        phone: person.phone, stall_id: stall.id, share, share_phone: share ? partner?.phone : undefined, business_name: v('company'), display_items: v('category'),
-        operator_name: v('operatorName'), operator_phone: v('operatorPhone'), message: v('message'),
+        phone: person.phone, stall_id: stall.id, share, share_phone: share ? partner?.phone : undefined,        operator_name: v('operatorName'), operator_phone: v('operatorPhone'),
       }, P.pay.failed);
       if (!window.Razorpay) throw new Error(P.pay.scriptFailed);
 
@@ -370,7 +368,7 @@ function Details({ stall, share, setShare, person, setPerson, onBooked }: {
     <div className="rounded-[28px] border-2 border-ink bg-bg-alt p-6 md:p-8">
       <div className="flex items-start justify-between gap-4">
         <div>
-          <p className="mono text-label opacity-70">{k.label}</p>
+          <p className="mono text-label opacity-70">{isPremium(stall) ? `${P.premium} ${k.label.toLowerCase()}` : k.label}</p>
           <p className="display text-display-md">{stall.id}</p>
         </div>
       </div>
@@ -408,12 +406,6 @@ function Details({ stall, share, setShare, person, setPerson, onBooked }: {
             {P.check.change}
           </button>
         </div>
-        {STALL_FIELDS.map((f) => (
-          <label key={f.name} className="flex flex-col gap-1">
-            <span className="mono text-label font-bold">{f.label}</span>
-            <input name={f.name} type={f.type} autoComplete={f.autoComplete} required maxLength={120} className={FIELD} />
-          </label>
-        ))}
         <fieldset className="mt-2 flex flex-col gap-4">
           <legend className="display mb-1 text-display-xs">{P.operatorTitle}</legend>
           <p className="text-body opacity-80">{P.operatorHint}</p>
@@ -440,10 +432,6 @@ function Details({ stall, share, setShare, person, setPerson, onBooked }: {
           {share && <p className="rounded-xl bg-secondary-2 p-4 text-body">{P.shareNote(rupees(SHARE_SURCHARGE), rupees(price))}</p>}
           {share && <PartnerCheck booker={person} partner={partner} setPartner={setPartner} />}
         </fieldset>
-        <label className="flex flex-col gap-1">
-          <span className="mono text-label font-bold">Message (optional)</span>
-          <textarea name="message" rows={3} maxLength={1000} className="rounded-xl border-2 border-ink bg-bg px-3 py-2 text-body focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-secondary" />
-        </label>
         <button
           type="submit"
           disabled={busy}
