@@ -7,8 +7,9 @@
 export type StallKind = 'blue' | 'green';
 
 export const KINDS: Record<StallKind, { label: string; size: string; price: number }> = {
-  blue: { label: 'Large stall', size: '3 m × 2 m', price: 25000 },
-  green: { label: 'Standard stall', size: '2 m × 2 m', price: 20000 },
+  // TEST PRICES for payment testing: restore 25000 / 20000 (and SHARE_SURCHARGE 5000) before going live
+  blue: { label: 'Large stall', size: '3 m × 2 m', price: 25 },
+  green: { label: 'Standard stall', size: '2 m × 2 m', price: 20 },
 };
 
 // premium stalls cost double the base price (sharing surcharge unchanged); keep in sync with StallBookingController.PremiumStalls
@@ -88,7 +89,7 @@ export const LANDMARKS = [
 export const HAND_WASH = { label: 'Hand wash', x: 591, y: 1085, w: 150, h: 32 };
 
 /** Added to the base price when the booker chooses to share; the platform fee is charged on the total. Server: StallBookingController.ShareSurcharge. */
-export const SHARE_SURCHARGE = 5000;
+export const SHARE_SURCHARGE = 5; // TEST PRICE: restore 5000 before going live
 
 export const isPremium = (s: Stall) => PREMIUM.includes(s.id);
 export const stallPrice = (s: Stall, share = false) => KINDS[s.kind].price * (isPremium(s) ? 2 : 1) + (share ? SHARE_SURCHARGE : 0);
