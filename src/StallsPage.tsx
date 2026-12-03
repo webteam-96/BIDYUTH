@@ -4,7 +4,7 @@ import checkoutLogo from './assets/bidyuth-mark-256.png?inline';
 import { UI, URLS } from './data/event';
 import {
   BOOKED, HALL, HAND_WASH, KINDS, LANDMARKS, OPERATOR_FIELDS, REGISTERED_FIELDS, REGISTRANT_CHECK_URL, STALL_API,
-  STALL_INCLUDES, STALLS, STALLS_PAGE as P, SHARE_SURCHARGE, isPremium, platformFee, registrantValue, stallPrice,
+  PAYMENTS_OPEN, STALL_INCLUDES, STALLS, STALLS_PAGE as P, SHARE_SURCHARGE, isPremium, platformFee, registrantValue, stallPrice,
   type Registrant, type Stall,
 } from './data/stalls';
 import { SectionLabel } from './components/SplitText';
@@ -309,7 +309,7 @@ function Details({ stall, share, setShare, person, setPerson, onBooked }: {
   // Razorpay checkout takes the money; the server verifies the signature and books the stall.
   const submit = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
-    if (!person || busy) return;
+    if (!PAYMENTS_OPEN || !person || busy) return;
     if (share && !partner) return setPay({ error: P.partner.required });
     const data = new FormData(e.currentTarget);
     const v = (name: string) => String(data.get(name) ?? '').trim();
@@ -434,11 +434,12 @@ function Details({ stall, share, setShare, person, setPerson, onBooked }: {
         </fieldset>
         <button
           type="submit"
-          disabled={busy}
-          className="mono mt-2 inline-flex min-h-12 items-center justify-center gap-2 rounded-full bg-secondary px-6 text-label font-bold text-bg transition-colors hover:bg-ink disabled:cursor-wait disabled:opacity-60"
+          disabled={busy || !PAYMENTS_OPEN}
+          className={`mono mt-2 inline-flex min-h-12 items-center justify-center gap-2 rounded-full bg-secondary px-6 text-label font-bold text-bg transition-colors hover:bg-ink disabled:opacity-60 ${PAYMENTS_OPEN ? 'disabled:cursor-wait' : 'disabled:cursor-not-allowed disabled:hover:bg-secondary'}`}
         >
-          {P.pay.button(rupees(total))} <Bolt className="h-4 w-4" />
+          {PAYMENTS_OPEN ? <>{P.pay.button(rupees(total))} <Bolt className="h-4 w-4" /></> : P.pay.closedButton}
         </button>
+        {!PAYMENTS_OPEN && <p className="rounded-xl bg-secondary-2 p-4 text-body">{P.pay.closed}</p>}
         <div role="status" aria-live="polite">
           {(pay === 'starting' || pay === 'verifying') && (
             <div className="flex flex-col gap-2">

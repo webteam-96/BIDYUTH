@@ -107,6 +107,8 @@ export const STALLS_PAGE = {
   formTitle: 'Your details',
   pay: {
     button: (total: string) => `Pay ${total}`,
+    closedButton: 'Payments open soon',
+    closed: 'Online stall payment is paused for now. Please check back shortly.',
     feeLabel: 'platform fees',
     starting: 'Opening secure payment',
     verifying: 'Confirming your payment. Please do not close this page.',
@@ -165,6 +167,9 @@ export const REGISTRANT_CHECK_URL = 'https://events.yatrimitra.com/api/api/publi
  * and splits the Razorpay payment: the stall price to the event, the platform fee to Kaizen.
  */
 export const STALL_API = 'https://events.yatrimitra.com/api/api/public/campaigns/bbb-bidyuth-2027/stalls';
+
+/** Frontend switch for stall payments: false hides the Pay action (the server endpoints stay up). */
+export const PAYMENTS_OPEN = false;
 
 /** Shown to the delegate only; the server charges its own copy (StallBookingController.PlatformFeePercent). */
 export const PLATFORM_FEE_PERCENT = 3.04;
