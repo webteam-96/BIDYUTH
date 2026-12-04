@@ -136,6 +136,7 @@ export const STALLS_PAGE = {
     tooMany: 'Too many attempts. Please wait a minute and try again.',
     found: 'Registered delegate',
     change: 'Use a different number',
+    owned: (id: string) => `You have already bought stall ${id}. Each delegate can book one stall.`,
   },
   operatorTitle: 'Stall operator',
   operatorHint: 'The person who will run the stall with you. Gets the staff food coupon.',
@@ -169,7 +170,7 @@ export const REGISTRANT_CHECK_URL = 'https://events.yatrimitra.com/api/api/publi
 export const STALL_API = 'https://events.yatrimitra.com/api/api/public/campaigns/bbb-bidyuth-2027/stalls';
 
 /** Frontend switch for stall payments: false hides the Pay action (the server endpoints stay up). */
-export const PAYMENTS_OPEN = false;
+export const PAYMENTS_OPEN = true;
 
 /** Shown to the delegate only; the server charges its own copy (StallBookingController.PlatformFeePercent). */
 export const PLATFORM_FEE_PERCENT = 3.04;
@@ -181,6 +182,8 @@ export interface Registrant {
   email: string;
   /** answers keyed by the registration form's labels */
   fields: Record<string, string>;
+  /** the stall this delegate already paid for; one stall per delegate */
+  stall?: string;
 }
 
 /** Registration details shown on the booking and sent with the request. `from` = form label, or name/email. */

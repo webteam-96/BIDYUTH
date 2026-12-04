@@ -114,7 +114,7 @@ async function checkRegistrant(phone: string): Promise<Registrant | null> {
   if (res.status === 429) throw new Error(P.check.tooMany);
   if (!res.ok) throw new Error(P.check.failed);
   const d = await res.json();
-  return d.registered ? { phone, name: d.name ?? '', email: d.email ?? '', fields: d.fields ?? {} } : null;
+  return d.registered ? { phone, name: d.name ?? '', email: d.email ?? '', fields: d.fields ?? {}, stall: d.stall ?? undefined } : null;
 }
 
 /** POST JSON to kaizen-events; throws with the server's message (or `fallback`) on failure. */
@@ -337,7 +337,7 @@ function Details({ stall, share, setShare, person, setPerson, onBooked }: {
           setPay('verifying');
           try {
             const res = await postJson<StallVerify>(`${STALL_API}/verify`, r, P.pay.unconfirmed(r.razorpay_payment_id));
-            if (res.status === 'paid') { setPay({ paid: res.payment_id }); onBooked(stall.id); }
+            if (res.status === 'paid') { setPay({ paid: res.payment_id }); onBooked(stall.id); setPerson({ ...person, stall: stall.id }); }
             else { setPay({ error: res.status === 'refunded' ? P.pay.refunded : P.pay.conflict }); onBooked(stall.id); }
           } catch {
             setPay({ error: P.pay.unconfirmed(r.razorpay_payment_id) });
@@ -389,7 +389,14 @@ function Details({ stall, share, setShare, person, setPerson, onBooked }: {
         {STALL_INCLUDES.map((t) => <li key={t}>{t}</li>)}
       </ul>
 
-      {!person ? <RegistrantCheck onFound={setPerson} /> : (
+      {!person ? <RegistrantCheck onFound={setPerson} /> : person.stall ? (
+        <div className="mt-8 flex flex-col items-start gap-3 border-t-2 border-ink pt-6" role="status">
+          <p className="rounded-xl bg-secondary-2 p-4 text-body font-bold">{P.check.owned(person.stall)}</p>
+          <button type="button" onClick={() => setPerson(null)} className="mono min-h-11 text-label font-bold underline underline-offset-4 hover:text-secondary">
+            {P.check.change}
+          </button>
+        </div>
+      ) : (
       <form id="stall-form" onSubmit={submit} className="mt-8 flex flex-col gap-4 border-t-2 border-ink pt-6">
         <h2 className="display text-display-xs">{P.formTitle}</h2>
         <div className="rounded-2xl border-2 border-ink bg-bg p-4">
