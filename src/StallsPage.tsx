@@ -22,15 +22,16 @@ const box = (b: { x: number; y: number; w: number; h: number }) => ({
 const rupees = (n: number) => `₹${n.toLocaleString('en-IN')}`;
 const describe = (s: Stall) => `${isPremium(s) ? `${P.premium} ` : ''}${KINDS[s.kind].label}, ${KINDS[s.kind].size}`;
 
-function tone(s: Stall, selected: boolean, booked: boolean) {
+function tone(s: Stall, selected: boolean, booked: boolean, held: boolean) {
   if (booked || s.disabled) return 'cursor-not-allowed bg-ink/15 text-ink/50 line-through';
   if (selected) return 'bg-secondary text-bg';
+  if (held) return 'cursor-not-allowed bg-ink/5 text-ink/40';
   if (isPremium(s)) return 'bg-secondary-2 hover:bg-secondary hover:text-bg';
   // light tints of the hall layout PDF's blue/green, with dark borders in the same hue
   return s.kind === 'blue' ? 'bg-[#DCE1FF] !border-[#0000B3] hover:bg-secondary hover:text-bg' : 'bg-[#D6F5D6] !border-[#007A00] hover:bg-secondary hover:text-bg';
 }
 
-function Plan({ selected, onPick, booked }: { selected: Stall | null; onPick: (s: Stall) => void; booked: string[] }) {
+function Plan({ selected, onPick, booked, held }: { selected: Stall | null; onPick: (s: Stall) => void; booked: string[]; held: string[] }) {
   return (
     <div className="overflow-x-auto pb-2">
       <p className="mono mb-3 text-label opacity-70 sm:hidden">{P.scrollHint}</p>
@@ -61,15 +62,16 @@ function Plan({ selected, onPick, booked }: { selected: Stall | null; onPick: (s
         {STALLS.map((s) => {
           const isBooked = booked.includes(s.id);
           const isSel = selected?.id === s.id;
+          const isHeld = !isSel && !isBooked && held.includes(s.id);
           return (
             <button
               key={s.id}
               type="button"
-              disabled={isBooked || s.disabled}
+              disabled={isBooked || isHeld || s.disabled}
               aria-pressed={isSel}
-              aria-label={`Stall ${s.id}: ${s.disabled ? 'not open for booking' : isBooked ? P.legend.booked : `${describe(s)}, ${rupees(stallPrice(s))}`}`}
+              aria-label={`Stall ${s.id}: ${s.disabled ? 'not open for booking' : isBooked ? P.legend.booked : isHeld ? P.legend.held : `${describe(s)}, ${rupees(stallPrice(s))}`}`}
               onClick={() => onPick(s)}
-              className={`mono absolute flex items-center justify-center border border-ink text-label font-bold transition-colors focus-visible:z-10 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink ${tone(s, isSel, isBooked)}`}
+              className={`mono absolute flex items-center justify-center border border-ink text-label font-bold transition-colors focus-visible:z-10 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink ${tone(s, isSel, isBooked, isHeld)}`}
               style={box(s)}
             >
               {s.disabled ? '' : s.id}
@@ -87,6 +89,7 @@ function Legend() {
     ['bg-[#D6F5D6] !border-[#007A00]', `${KINDS.green.label} ${KINDS.green.size}`],
     ['bg-secondary-2', P.legend.premium],
     ['bg-secondary', P.legend.selected],
+    ['bg-ink/5', P.legend.held],
     ['bg-ink/15', P.legend.booked],
   ];
   return (
@@ -150,6 +153,8 @@ const loadRazorpay = () =>
 interface StallOrder { order_id: string; amount: number; currency: string; key_id: string; name: string; email: string; phone: string }
 interface StallVerify { status: 'paid' | 'refunded' | 'conflict'; payment_id: string }
 interface RazorpaySuccess { razorpay_order_id: string; razorpay_payment_id: string; razorpay_signature: string }
+
+type HoldState = 'holding' | 'held' | null;
 
 type PayState = 'idle' | 'starting' | 'paying' | 'verifying' | { paid: string } | { error: string };
 
@@ -285,15 +290,16 @@ function PartnerCheck({ booker, partner, setPartner }: { booker: Registrant; par
   );
 }
 
-function Details({ stall, share, setShare, person, setPerson, onBooked }: {
+function Details({ stall, share, setShare, person, setPerson, onBooked, hold, notice }: {
   stall: Stall | null; share: boolean; setShare: (v: boolean) => void; person: Registrant | null; setPerson: (r: Registrant | null) => void;
-  onBooked: (id: string) => void;
+  onBooked: (id: string) => void; hold: HoldState; notice: string;
 }) {
   const [pay, setPay] = useState<PayState>('idle');
   const [partner, setPartner] = useState<Registrant | null>(null);
   if (!stall) {
     return (
       <div className="rounded-[28px] border-2 border-dashed border-ink/40 p-6 md:p-8">
+        {notice && <p className="mb-4 rounded-xl bg-secondary-2 p-4 text-body" role="alert">{notice}</p>}
         <p className="display text-display-xs">{P.emptyTitle}</p>
         <p className="mt-2 text-body opacity-80">{P.emptyBody}</p>
       </div>
@@ -309,7 +315,7 @@ function Details({ stall, share, setShare, person, setPerson, onBooked }: {
   // Razorpay checkout takes the money; the server verifies the signature and books the stall.
   const submit = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
-    if (!PAYMENTS_OPEN || !person || busy) return;
+    if (!PAYMENTS_OPEN || !person || busy || hold !== 'held') return;
     if (share && !partner) return setPay({ error: P.partner.required });
     const data = new FormData(e.currentTarget);
     const v = (name: string) => String(data.get(name) ?? '').trim();
@@ -331,8 +337,8 @@ function Details({ stall, share, setShare, person, setPerson, onBooked }: {
         image: checkoutLogo,
         prefill: { name: order.name, email: order.email, contact: order.phone },
         theme: { color: '#00615E' }, // Bidyuth logo teal
-        // matches the server's 15-minute stall hold, so the window can't be paid long after it lapses
-        timeout: 900,
+        // inside the server's 10-minute hold (restarted on Pay), so the window can't be paid after it lapses
+        timeout: 480,
         handler: async (r: RazorpaySuccess) => {
           setPay('verifying');
           try {
@@ -399,6 +405,7 @@ function Details({ stall, share, setShare, person, setPerson, onBooked }: {
       ) : (
       <form id="stall-form" onSubmit={submit} className="mt-8 flex flex-col gap-4 border-t-2 border-ink pt-6">
         <h2 className="display text-display-xs">{P.formTitle}</h2>
+        <p className="rounded-xl bg-secondary-2 p-4 text-body font-bold" role="status">{hold === 'held' ? P.held : P.holding}</p>
         <div className="rounded-2xl border-2 border-ink bg-bg p-4">
           <p className="mono mb-3 text-label opacity-70">{P.check.found} · {person.phone}</p>
           <dl className="grid gap-x-4 gap-y-2 sm:grid-cols-[auto_1fr]">
@@ -441,7 +448,7 @@ function Details({ stall, share, setShare, person, setPerson, onBooked }: {
         </fieldset>
         <button
           type="submit"
-          disabled={busy || !PAYMENTS_OPEN}
+          disabled={busy || !PAYMENTS_OPEN || hold !== 'held'}
           className={`mono mt-2 inline-flex min-h-12 items-center justify-center gap-2 rounded-full bg-secondary px-6 text-label font-bold text-bg transition-colors hover:bg-ink disabled:opacity-60 ${PAYMENTS_OPEN ? 'disabled:cursor-wait' : 'disabled:cursor-not-allowed disabled:hover:bg-secondary'}`}
         >
           {PAYMENTS_OPEN ? <>{P.pay.button(rupees(total))} <Bolt className="h-4 w-4" /></> : P.pay.closedButton}
@@ -468,18 +475,41 @@ export function StallsPage() {
   // kept across stall changes so a delegate only checks their number once
   const [person, setPerson] = useState<Registrant | null>(null);
   const [booked, setBooked] = useState<string[]>(BOOKED);
-  const pick = (s: Stall) => { setSelected(s); setShare(false); };
+  const [held, setHeld] = useState<string[]>([]);
+  const [hold, setHold] = useState<HoldState>(null);
+  const [notice, setNotice] = useState('');
+  const [tick, setTick] = useState(0);
+  const pick = (s: Stall) => { setSelected(s); setShare(false); setNotice(''); };
   const markBooked = (id: string) => setBooked((b) => (b.includes(id) ? b : [...b, id]));
 
-  // Paid stalls from kaizen-events. If this fails the plan still works: the server refuses a taken stall.
+  // Paid and on-hold stalls from kaizen-events, refreshed every 30 s so a stall someone else
+  // picked greys out here too. If this fails the plan still works: the server refuses a taken stall.
   useEffect(() => {
     const ctrl = new AbortController();
-    fetch(`${STALL_API}/booked`, { signal: ctrl.signal })
-      .then((r) => (r.ok ? r.json() : null))
-      .then((d) => d && Array.isArray(d.booked) && setBooked([...new Set([...BOOKED, ...d.booked])]))
-      .catch(() => {});
-    return () => ctrl.abort();
-  }, []);
+    const load = () =>
+      fetch(`${STALL_API}/booked`, { signal: ctrl.signal })
+        .then((r) => (r.ok ? r.json() : null))
+        .then((d) => {
+          if (Array.isArray(d?.booked)) setBooked((b) => [...new Set([...b, ...d.booked])]);
+          if (Array.isArray(d?.held)) setHeld(d.held);
+        })
+        .catch(() => {});
+    load();
+    const id = setInterval(load, 30_000);
+    return () => { ctrl.abort(); clearInterval(id); };
+  }, [tick]);
+
+  // First come, first served: once a registered delegate picks a stall, the server holds it for
+  // them for 10 minutes. If someone picked it first, drop the selection and say why.
+  useEffect(() => {
+    if (!selected || !person || person.stall) { setHold(null); return; }
+    let live = true;
+    setHold('holding');
+    postJson(`${STALL_API}/hold`, { phone: person.phone, stall_id: selected.id }, P.holdFailed)
+      .then(() => { if (live) { setHold('held'); setTick((t) => t + 1); } })
+      .catch((err: Error) => { if (live) { setHold(null); setSelected(null); setNotice(err.message); setTick((t) => t + 1); } });
+    return () => { live = false; };
+  }, [selected, person]);
   return (
     <>
       <a href="#main" className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-[130] focus:rounded-full focus:bg-secondary focus:text-bg focus:px-4 focus:py-2">
@@ -498,10 +528,10 @@ export function StallsPage() {
           <div className="mt-12 grid gap-10 lg:grid-cols-[1.25fr_1fr] lg:gap-16">
             <section aria-label={P.planLabel} className="min-w-0">
               <Legend />
-              <Plan selected={selected} onPick={pick} booked={booked} />
+              <Plan selected={selected} onPick={pick} booked={booked} held={held} />
             </section>
             <section aria-live="polite" className="lg:sticky lg:top-28 lg:self-start">
-              <Details key={selected?.id ?? 'none'} stall={selected} share={share} setShare={setShare} person={person} setPerson={setPerson} onBooked={markBooked} />
+              <Details key={selected?.id ?? 'none'} stall={selected} share={share} setShare={setShare} person={person} setPerson={setPerson} onBooked={markBooked} hold={hold} notice={notice} />
             </section>
           </div>
         </div>
