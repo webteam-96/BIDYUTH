@@ -81,16 +81,9 @@ export const MARQUEE = ['3000+ DELEGATES', '23 CITIES', '14 STATES', '2 DAYS', '
 export const ABOUT = {
   label: 'About',
   // words flagged `hl` get the tangerine spark underline
-  manifesto: [
-    // gist of the About page letter (src/data/legal.ts ABOUT_PAGE)
-    { t: 'Bidyuth 2027 is a two-day business conclave and a convergence of minds, ideas and opportunities.' },
-    { t: '3000+', hl: true },
-    { t: 'business owners from 23 cities and 14 states meet at Palace Grounds to gain strategic' },
-    { t: 'insights,', hl: true },
-    { t: 'meet new partners and clients, and' },
-    { t: 'power', hl: true },
-    { t: 'their business for the future. Get charged.' },
-  ],
+  // gist of the About page letter (src/data/legal.ts ABOUT_PAGE)
+  lead: 'Bidyuth 2027 is a two-day business conclave and a convergence of minds, ideas and opportunities.',
+  body: '3000+ business owners from 23 cities and 14 states meet at Palace Grounds to gain strategic insights, meet new partners and clients, and power their business for the future. Get charged.',
   readMore: { label: 'More about Bidyuth', href: 'about.html' },
 };
 
