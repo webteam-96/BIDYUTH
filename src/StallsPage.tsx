@@ -5,7 +5,7 @@ import { STALLS_OPEN_AT, UI, URLS } from './data/event';
 import { useOpenAt } from './hooks/useOpenAt';
 import { ComingSoon } from './components/ComingSoon';
 import {
-  BOOKED, HALL, HAND_WASH, KINDS, LANDMARKS, OPERATOR_FIELDS, REGISTERED_FIELDS, REGISTRANT_CHECK_URL, STALL_API,
+  BOOKED, HALL, HAND_WASH, KINDS, LANDMARKS, OPERATOR_FIELDS, SHARE_OPERATOR_FIELDS, REGISTERED_FIELDS, REGISTRANT_CHECK_URL, STALL_API,
   PAYMENTS_OPEN, STALL_INCLUDES, STALLS, STALLS_PAGE as P, SHARE_SURCHARGE, isPremium, platformFee, registrantValue, stallPrice,
   type Registrant, type Stall,
 } from './data/stalls';
@@ -13,6 +13,7 @@ import { SectionLabel } from './components/SplitText';
 import { Bolt } from './components/MagneticButton';
 import { Nav } from './components/Nav';
 import { Footer } from './sections/Footer';
+
 
 const pct = (v: number, of: number) => `${(v / of) * 100}%`;
 const box = (b: { x: number; y: number; w: number; h: number }) => ({
@@ -292,6 +293,22 @@ function PartnerCheck({ booker, partner, setPartner }: { booker: Registrant; par
   );
 }
 
+function OperatorInputs({ fields }: { fields: typeof OPERATOR_FIELDS | typeof SHARE_OPERATOR_FIELDS }) {
+  return fields.map((f) => (
+    <label key={f.name} className="flex flex-col gap-1">
+      <span className="mono text-label font-bold">{f.label}</span>
+      <input
+        name={f.name}
+        type={f.type}
+        autoComplete={f.autoComplete}
+        required
+        maxLength={120}
+        className="min-h-11 rounded-xl border-2 border-ink bg-bg px-3 text-body focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-secondary"
+      />
+    </label>
+  ));
+}
+
 function Details({ stall, share, setShare, person, setPerson, onBooked, hold, notice }: {
   stall: Stall | null; share: boolean; setShare: (v: boolean) => void; person: Registrant | null; setPerson: (r: Registrant | null) => void;
   onBooked: (id: string) => void; hold: HoldState; notice: string;
@@ -325,7 +342,9 @@ function Details({ stall, share, setShare, person, setPerson, onBooked, hold, no
     try {
       await loadRazorpay();
       const order = await postJson<StallOrder>(`${STALL_API}/order`, {
-        phone: person.phone, stall_id: stall.id, share, share_phone: share ? partner?.phone : undefined,        operator_name: v('operatorName'), operator_phone: v('operatorPhone'),
+        phone: person.phone, stall_id: stall.id, share, share_phone: share ? partner?.phone : undefined,
+        operator_name: v('operatorName'), operator_phone: v('operatorPhone'),
+        share_operator_name: share ? v('shareOperatorName') : undefined, share_operator_phone: share ? v('shareOperatorPhone') : undefined,
       }, P.pay.failed);
       if (!window.Razorpay) throw new Error(P.pay.scriptFailed);
 
@@ -425,19 +444,7 @@ function Details({ stall, share, setShare, person, setPerson, onBooked, hold, no
         <fieldset className="mt-2 flex flex-col gap-4">
           <legend className="display mb-1 text-display-xs">{P.operatorTitle}</legend>
           <p className="text-body opacity-80">{P.operatorHint}</p>
-          {OPERATOR_FIELDS.map((f) => (
-            <label key={f.name} className="flex flex-col gap-1">
-              <span className="mono text-label font-bold">{f.label}</span>
-              <input
-                name={f.name}
-                type={f.type}
-                autoComplete={f.autoComplete}
-                required
-                maxLength={120}
-                className="min-h-11 rounded-xl border-2 border-ink bg-bg px-3 text-body focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-secondary"
-              />
-            </label>
-          ))}
+          <OperatorInputs fields={OPERATOR_FIELDS} />
         </fieldset>
         <fieldset className="mt-2 flex flex-col gap-3">
           <legend className="display mb-1 text-display-xs">{P.shareTitle}</legend>
@@ -448,6 +455,13 @@ function Details({ stall, share, setShare, person, setPerson, onBooked, hold, no
           {share && <p className="rounded-xl bg-secondary-2 p-4 text-body">{P.shareNote(rupees(SHARE_SURCHARGE), rupees(price))}</p>}
           {share && <PartnerCheck booker={person} partner={partner} setPartner={setPartner} />}
         </fieldset>
+        {share && partner && (
+          <fieldset className="mt-2 flex flex-col gap-4">
+            <legend className="display mb-1 text-display-xs">{P.partner.operatorTitle}</legend>
+            <p className="text-body opacity-80">{P.partner.operatorHint}</p>
+            <OperatorInputs fields={SHARE_OPERATOR_FIELDS} />
+          </fieldset>
+        )}
         <button
           type="submit"
           disabled={busy || !PAYMENTS_OPEN || hold !== 'held'}
@@ -473,7 +487,8 @@ function Details({ stall, share, setShare, person, setPerson, onBooked, hold, no
 
 export function StallsPage() {
   const open = useOpenAt(STALLS_OPEN_AT);
-  if (open) return <StallBooking />;
+  // stalls.html?demo opens booking before the timer so payments can be tested at demo prices
+  if (open || new URLSearchParams(window.location.search).has('demo')) return <StallBooking />;
   return (
     <>
       <a href="#main" className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-[130] focus:rounded-full focus:bg-secondary focus:text-bg focus:px-4 focus:py-2">

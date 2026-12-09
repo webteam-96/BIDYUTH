@@ -3,6 +3,15 @@
  * Positions are the PDF drawing's own coordinates (hall wall = HALL box); the page scales them.
  */
 
+import { STALLS_OPEN_AT } from './event';
+
+/**
+ * Before the stalls open the server charges demo prices so real payments can be tested (stalls.html?demo).
+ * Mirrors StallBookingController; demo bookings stop counting once the stalls open.
+ * shortcut: decided at page load, so a tab left open past the open time shows demo prices until reload (the server still charges the real price).
+ */
+export const DEMO_PRICING = Date.now() < Date.parse(STALLS_OPEN_AT);
+const DEMO_PRICE = { blue: 25, green: 20 } as const;
 
 export type StallKind = 'blue' | 'green';
 
@@ -88,10 +97,11 @@ export const LANDMARKS = [
 export const HAND_WASH = { label: 'Hand wash', x: 591, y: 1085, w: 150, h: 32 };
 
 /** Added to the base price when the booker chooses to share; the platform fee is charged on the total. Server: StallBookingController.ShareSurcharge. */
-export const SHARE_SURCHARGE = 5000;
+export const SHARE_SURCHARGE = DEMO_PRICING ? 5 : 5000;
 
 export const isPremium = (s: Stall) => PREMIUM.includes(s.id);
-export const stallPrice = (s: Stall, share = false) => KINDS[s.kind].price * (isPremium(s) ? 2 : 1) + (share ? SHARE_SURCHARGE : 0);
+export const stallPrice = (s: Stall, share = false) =>
+  (DEMO_PRICING ? DEMO_PRICE[s.kind] : KINDS[s.kind].price) * (isPremium(s) ? 2 : 1) + (share ? SHARE_SURCHARGE : 0);
 
 export const STALLS_PAGE = {
   label: 'Stalls',
@@ -155,12 +165,20 @@ export const STALLS_PAGE = {
     missing: 'This number is not registered for Bidyuth 2027. They need to register for the event first.',
     self: "Enter the other delegate's number, not your own.",
     required: 'Add the registered delegate you are sharing with, or untick sharing.',
+    operatorTitle: "Their stall operator",
+    operatorHint: 'The person who will run the stall with the delegate sharing with you. Gets the staff food coupon.',
   },
 };
 
 export const OPERATOR_FIELDS = [
   { name: 'operatorName', label: 'Operator name', type: 'text', autoComplete: 'off' },
   { name: 'operatorPhone', label: 'Operator phone', type: 'tel', autoComplete: 'off' },
+] as const;
+
+/** The sharing delegate's own stall operator; sent only when the stall is shared. */
+export const SHARE_OPERATOR_FIELDS = [
+  { name: 'shareOperatorName', label: 'Operator name', type: 'text', autoComplete: 'off' },
+  { name: 'shareOperatorPhone', label: 'Operator phone', type: 'tel', autoComplete: 'off' },
 ] as const;
 
 /** Only delegates with a paid Bidyuth registration can book; this kaizen-events endpoint confirms the phone. */
