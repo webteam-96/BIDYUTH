@@ -1,7 +1,9 @@
 import { useEffect, useState } from 'react';
 // embedded (not a link) so Razorpay shows Bidyuth's mark instead of the shared merchant account's logo, on localhost too
 import checkoutLogo from './assets/bidyuth-mark-256.png?inline';
-import { UI, URLS } from './data/event';
+import { STALLS_OPEN_AT, UI, URLS } from './data/event';
+import { useOpenAt } from './hooks/useOpenAt';
+import { ComingSoon } from './components/ComingSoon';
 import {
   BOOKED, HALL, HAND_WASH, KINDS, LANDMARKS, OPERATOR_FIELDS, REGISTERED_FIELDS, REGISTRANT_CHECK_URL, STALL_API,
   PAYMENTS_OPEN, STALL_INCLUDES, STALLS, STALLS_PAGE as P, SHARE_SURCHARGE, isPremium, platformFee, registrantValue, stallPrice,
@@ -470,6 +472,30 @@ function Details({ stall, share, setShare, person, setPerson, onBooked, hold, no
 }
 
 export function StallsPage() {
+  const open = useOpenAt(STALLS_OPEN_AT);
+  if (open) return <StallBooking />;
+  return (
+    <>
+      <a href="#main" className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-[130] focus:rounded-full focus:bg-secondary focus:text-bg focus:px-4 focus:py-2">
+        {UI.skip}
+      </a>
+      <Nav onHome={false} />
+      <main id="main" className="px-4 pb-28 pt-32 md:px-8 lg:pb-24 lg:pt-40">
+        <div className="mx-auto max-w-[1400px]">
+          <SectionLabel label={P.label} className="mb-8" />
+          <h1 className="display mb-12 text-display-md">
+            {P.title} <span className="serif">{P.titleAccent}</span>
+          </h1>
+          <ComingSoon text={P.comingSoon} />
+        </div>
+      </main>
+      <Footer onHome={false} />
+      <div className="grain" aria-hidden="true" />
+    </>
+  );
+}
+
+function StallBooking() {
   const [selected, setSelected] = useState<Stall | null>(null);
   const [share, setShare] = useState(false);
   // kept across stall changes so a delegate only checks their number once

@@ -97,6 +97,7 @@ export const STALLS_PAGE = {
   label: 'Stalls',
   title: 'Book your',
   titleAccent: 'stall',
+  comingSoon: 'Stall booking will open here soon.',
   intro: 'Pick a stall on the hall plan to see its size and price, then send your booking request. The team confirms every booking by email.',
   planLabel: 'White Petals hall plan',
   legend: { available: 'Available', selected: 'Selected', booked: 'Booked', held: 'On hold', premium: 'Premium stall' },

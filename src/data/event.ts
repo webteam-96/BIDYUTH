@@ -251,6 +251,9 @@ export const VENUE = {
   ],
 };
 
+/** Stall booking goes live at the opening event; until then the site shows coming soon (website only, the server is not gated). */
+export const STALLS_OPEN_AT = '2026-12-10T21:15:00+05:30';
+
 export const PARTNERS = {
   label: 'Partner',
   title: 'Plug your brand',
@@ -259,7 +262,7 @@ export const PARTNERS = {
   mailCta: 'Connect for details',
   comingSoon: 'Partner enquiries will open here soon.',
   items: [
-    { title: 'Stalls', body: 'Multiple categories and sizes on the expo floor, right in the delegate flow.' },
+    { title: 'Stalls', body: 'Multiple categories and sizes on the expo floor, right in the delegate flow.', href: 'stalls.html', opensAt: STALLS_OPEN_AT },
     { title: 'Travel & Stay', body: 'Travel and hotel stay arrangements for delegates coming to Bengaluru.', href: URLS.TRAVEL_STAY_URL },
     { title: 'Digital & Physical Presence', body: 'On-screen visibility on the main LED wall plus on-ground branding.', href: URLS.PARTNER_EMAIL },
     { title: 'Sponsorship', body: 'Packages with headline branding, stage mentions and delegate benefits.', href: URLS.SPONSORSHIP_URL },

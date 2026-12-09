@@ -1,5 +1,6 @@
 import { useRef } from 'react';
-import { PARTNERS, UI } from '../data/event';
+import { PARTNERS, STALLS_OPEN_AT, UI } from '../data/event';
+import { useOpenAt } from '../hooks/useOpenAt';
 import { ScrollTrigger } from '../lib/gsap';
 import { useScrollTrigger } from '../hooks/useScrollTrigger';
 import { SectionLabel, SplitText } from '../components/SplitText';
@@ -12,6 +13,7 @@ const TONES = ['bg-bg', 'bg-primary-2', 'bg-secondary-2', 'bg-bg'];
 export function Partners() {
   const root = useRef<HTMLElement>(null);
   const dialog = useRef<HTMLDialogElement>(null);
+  const stallsOpen = useOpenAt(STALLS_OPEN_AT);
   // touch: each card's border current runs once as it enters (desktop keeps hover)
   useScrollTrigger(root, ({ mobile, reduce }) => {
     if (!mobile || reduce) return;
@@ -27,7 +29,9 @@ export function Partners() {
         <SectionLabel label={PARTNERS.label} className="mb-6 lg:mb-8" />
         <SplitText title={PARTNERS.title} accent={PARTNERS.titleAccent} className="mb-10 max-w-[16ch] lg:mb-14" />
         <div className="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-6">
-          {PARTNERS.items.map((p, i) => (
+          {PARTNERS.items.map((p, i) => {
+            const href = 'opensAt' in p && !stallsOpen ? undefined : p.href;
+            return (
             <article key={p.title} className={`charge-card group relative flex min-h-[16rem] flex-col justify-between gap-8 rounded-[30px] border-2 border-ink p-5 md:min-h-[19rem] md:p-7 ${TONES[i]} ${SPANS[i]}`}>
               <svg className="charge-border pointer-events-none absolute -inset-[2px] h-[calc(100%+4px)] w-[calc(100%+4px)] overflow-visible" aria-hidden="true">
                 <rect x="0" y="0" width="100%" height="100%" rx="30" fill="none" stroke="var(--secondary)" strokeWidth="5" pathLength={100} strokeLinecap="round" />
@@ -38,16 +42,16 @@ export function Partners() {
               <div>
                 <h3 className="display mb-3 text-display-sm">{p.title}</h3>
                 <p className="mb-6 max-w-[42ch] text-body opacity-80">{p.body}</p>
-                {p.href ? (
-                  // mailto opens the visitor's own mail app, so no new tab for it
+                {href ? (
+                  // mailto and our own pages stay in this tab; outside forms open a new one
                   <a
-                    href={p.href}
-                    {...(mail(p.href) ? {} : { target: '_blank', rel: 'noopener' })}
+                    href={href}
+                    {...(mail(href) || !href.startsWith('http') ? {} : { target: '_blank', rel: 'noopener' })}
                     data-cursor="VIEW"
                     className="mono inline-flex min-h-11 items-center gap-2 rounded-full border-2 border-ink bg-ink px-5 text-label font-bold text-bg transition-colors hover:bg-secondary hover:text-bg"
-                    aria-label={mail(p.href) ? `${PARTNERS.mailCta}: ${p.title} (opens your email app)` : `${PARTNERS.cta}: ${p.title} (opens in a new tab)`}
+                    aria-label={mail(href) ? `${PARTNERS.mailCta}: ${p.title} (opens your email app)` : href.startsWith('http') ? `${PARTNERS.cta}: ${p.title} (opens in a new tab)` : `${PARTNERS.cta}: ${p.title}`}
                   >
-                    {mail(p.href) ? PARTNERS.mailCta : PARTNERS.cta} →
+                    {mail(href) ? PARTNERS.mailCta : PARTNERS.cta} →
                   </a>
                 ) : (
                   <button
@@ -62,7 +66,8 @@ export function Partners() {
                 )}
               </div>
             </article>
-          ))}
+            );
+          })}
         </div>
       </div>
 
