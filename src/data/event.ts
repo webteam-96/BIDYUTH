@@ -17,6 +17,7 @@ export type Phase = {
 
 export const URLS = {
   REGISTRATION_URL: 'https://kaizenevents.live/register/bbb-bidyuth-2027',
+  TRAVEL_STAY_URL: 'https://events.groupla.online/event-register/bbb-bidyuth-2027',
   SPONSORSHIP_URL: 'https://kaizenevents.live/register/bbb-bidyuth-2027-sponsorship-form',
   // PLACEHOLDER: partner enquiry form or mailto
   PARTNER_ENQUIRY_URL: 'mailto:partners@example.com?subject=Bidyuth%202027%20Partner%20Enquiry',
@@ -259,7 +260,7 @@ export const PARTNERS = {
   comingSoon: 'Partner enquiries will open here soon.',
   items: [
     { title: 'Stalls', body: 'Multiple categories and sizes on the expo floor, right in the delegate flow.' },
-    { title: 'Travel & Stay', body: 'Travel and hotel stay arrangements for delegates coming to Bengaluru.' },
+    { title: 'Travel & Stay', body: 'Travel and hotel stay arrangements for delegates coming to Bengaluru.', href: URLS.TRAVEL_STAY_URL },
     { title: 'Digital & Physical Presence', body: 'On-screen visibility on the main LED wall plus on-ground branding.' },
     { title: 'Sponsorship', body: 'Packages with headline branding, stage mentions and delegate benefits.', href: URLS.SPONSORSHIP_URL },
   ],
