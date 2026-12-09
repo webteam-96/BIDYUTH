@@ -257,8 +257,9 @@ export const PARTNERS = {
   titleAccent: 'into 3000+ businesses',
   cta: 'Enquire Now',
   mailCta: 'Connect for details',
+  comingSoon: 'Partner enquiries will open here soon.',
   items: [
-    { title: 'Stalls', body: 'Multiple categories and sizes on the expo floor, right in the delegate flow.', href: URLS.PARTNER_EMAIL },
+    { title: 'Stalls', body: 'Multiple categories and sizes on the expo floor, right in the delegate flow.' },
     { title: 'Travel & Stay', body: 'Travel and hotel stay arrangements for delegates coming to Bengaluru.', href: URLS.TRAVEL_STAY_URL },
     { title: 'Digital & Physical Presence', body: 'On-screen visibility on the main LED wall plus on-ground branding.', href: URLS.PARTNER_EMAIL },
     { title: 'Sponsorship', body: 'Packages with headline branding, stage mentions and delegate benefits.', href: URLS.SPONSORSHIP_URL },
