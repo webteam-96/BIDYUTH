@@ -37,15 +37,28 @@ export function Partners() {
               <div>
                 <h3 className="display mb-3 text-display-sm">{p.title}</h3>
                 <p className="mb-6 max-w-[42ch] text-body opacity-80">{p.body}</p>
-                <button
-                  type="button"
-                  onClick={() => dialog.current?.showModal()}
-                  data-cursor="VIEW"
-                  className="mono inline-flex min-h-11 items-center gap-2 rounded-full border-2 border-ink bg-ink px-5 text-label font-bold text-bg transition-colors hover:bg-secondary hover:text-bg"
-                  aria-label={`${PARTNERS.cta}: ${p.title}`}
-                >
-                  {PARTNERS.cta} →
-                </button>
+                {'href' in p ? (
+                  <a
+                    href={p.href}
+                    target="_blank"
+                    rel="noopener"
+                    data-cursor="VIEW"
+                    className="mono inline-flex min-h-11 items-center gap-2 rounded-full border-2 border-ink bg-ink px-5 text-label font-bold text-bg transition-colors hover:bg-secondary hover:text-bg"
+                    aria-label={`${PARTNERS.cta}: ${p.title} (opens in a new tab)`}
+                  >
+                    {PARTNERS.cta} →
+                  </a>
+                ) : (
+                  <button
+                    type="button"
+                    onClick={() => dialog.current?.showModal()}
+                    data-cursor="VIEW"
+                    className="mono inline-flex min-h-11 items-center gap-2 rounded-full border-2 border-ink bg-ink px-5 text-label font-bold text-bg transition-colors hover:bg-secondary hover:text-bg"
+                    aria-label={`${PARTNERS.cta}: ${p.title}`}
+                  >
+                    {PARTNERS.cta} →
+                  </button>
+                )}
               </div>
             </article>
           ))}
