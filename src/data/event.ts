@@ -19,8 +19,7 @@ export const URLS = {
   REGISTRATION_URL: 'https://kaizenevents.live/register/bbb-bidyuth-2027',
   TRAVEL_STAY_URL: 'https://events.groupla.online/event-register/bbb-bidyuth-2027',
   SPONSORSHIP_URL: 'https://kaizenevents.live/register/bbb-bidyuth-2027-sponsorship-form',
-  // PLACEHOLDER: partner enquiry form or mailto
-  PARTNER_ENQUIRY_URL: 'mailto:partners@example.com?subject=Bidyuth%202027%20Partner%20Enquiry',
+  PARTNER_EMAIL: 'mailto:cec-directorevents@bbb-india.com?subject=Bidyuth%202027%20Partner%20Enquiry',
   // PLACEHOLDER: Kaizen Events app store links
   APP_ANDROID: '#',
   APP_IOS: '#',
@@ -257,11 +256,11 @@ export const PARTNERS = {
   title: 'Plug your brand',
   titleAccent: 'into 3000+ businesses',
   cta: 'Enquire Now',
-  comingSoon: 'Partner enquiries will open here soon.',
+  mailCta: 'Connect for details',
   items: [
-    { title: 'Stalls', body: 'Multiple categories and sizes on the expo floor, right in the delegate flow.' },
+    { title: 'Stalls', body: 'Multiple categories and sizes on the expo floor, right in the delegate flow.', href: URLS.PARTNER_EMAIL },
     { title: 'Travel & Stay', body: 'Travel and hotel stay arrangements for delegates coming to Bengaluru.', href: URLS.TRAVEL_STAY_URL },
-    { title: 'Digital & Physical Presence', body: 'On-screen visibility on the main LED wall plus on-ground branding.' },
+    { title: 'Digital & Physical Presence', body: 'On-screen visibility on the main LED wall plus on-ground branding.', href: URLS.PARTNER_EMAIL },
     { title: 'Sponsorship', body: 'Packages with headline branding, stage mentions and delegate benefits.', href: URLS.SPONSORSHIP_URL },
   ],
 };
