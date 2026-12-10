@@ -90,6 +90,9 @@ interface StallBooking {
   razorpay_order_id: string | null; razorpay_payment_id: string | null; razorpay_refund_id: string | null; paid_at: string | null; created_at: string;
 }
 
+// The server charged demo prices before this instant (StallBookingController.StallsOpenAt); everything earlier is a test entry.
+const REAL_FROM = Date.parse('2026-12-10T21:15:00+05:30');
+
 const STATUS_LABEL: Record<StallBooking['status'], string> = {
   paid: 'Paid', pending: 'Paying now', abandoned: 'Not completed', refunded: 'Duplicate: auto-refunded', conflict: 'Duplicate: refund manually',
 };
@@ -141,7 +144,9 @@ function StallsSection({ token, onSignedOut }: { token: string; onSignedOut: () 
     setRows(null);
     setError('');
     try {
-      setRows(await apiGet<StallBooking[]>(`/stall-bookings/${EVENT_SLUG}`, token));
+      // test entries from before the stalls opened stay in the database but out of this list, its totals and the CSV
+      setRows((await apiGet<StallBooking[]>(`/stall-bookings/${EVENT_SLUG}`, token))
+        .filter((b) => (b.status as string) !== 'demo' && Date.parse(b.created_at) >= REAL_FROM));
     } catch (err) {
       if (err instanceof Unauthorized) onSignedOut();
       setError((err as Error).message);
