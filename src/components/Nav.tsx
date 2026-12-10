@@ -24,8 +24,11 @@ export function Nav({ onHome = true }: { onHome?: boolean }) {
     };
   }, [open]);
 
-  const link = (href: string) => (onHome ? href : href === '#top' ? './' : `./${href}`);
+  // outside links (Travel & Stay) open a new tab instead of scrolling
+  const ext = (href: string) => (href.startsWith('http') ? { target: '_blank', rel: 'noopener' } : {});
+  const link = (href: string) => (onHome || href.startsWith('http') ? href : href === '#top' ? './' : `./${href}`);
   const go = (e: React.MouseEvent, href: string) => {
+    if (href.startsWith('http')) return setOpen(false);
     if (!onHome) return;
     e.preventDefault();
     setOpen(false);
@@ -46,7 +49,7 @@ export function Nav({ onHome = true }: { onHome?: boolean }) {
           <ul className="hidden items-center gap-5 xl:flex 2xl:gap-7">
             {NAV.links.map((l) => (
               <li key={l.href}>
-                <a href={link(l.href)} onClick={(e) => go(e, l.href)} aria-label={l.label} className="mono flex min-h-11 min-w-11 items-center justify-center text-label hover:text-secondary">
+                <a href={link(l.href)} onClick={(e) => go(e, l.href)} {...ext(l.href)} aria-label={l.href.startsWith('http') ? `${l.label} (opens in a new tab)` : l.label} className="mono flex min-h-11 min-w-11 items-center justify-center text-label hover:text-secondary">
                   {l.label.toUpperCase()}
                 </a>
               </li>
@@ -87,7 +90,7 @@ export function Nav({ onHome = true }: { onHome?: boolean }) {
             <ul className="flex min-h-0 flex-1 flex-col gap-1 overflow-y-auto [justify-content:safe_center]">
               {NAV.links.map((l, i) => (
                 <li key={l.href} className="menu-item" style={{ animationDelay: `${200 + i * 70}ms` }}>
-                  <a href={link(l.href)} onClick={(e) => go(e, l.href)} className="display block border-b border-line py-3 text-display-md">
+                  <a href={link(l.href)} onClick={(e) => go(e, l.href)} {...ext(l.href)} className="display block border-b border-line py-3 text-display-md">
                     {l.label}
                   </a>
                 </li>

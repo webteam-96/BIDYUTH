@@ -22,9 +22,10 @@ export function Footer({ onHome = true }: { onHome?: boolean }) {
               <li key={l.href}>
                 <a
                   className="inline-flex min-h-11 items-center hover:text-secondary"
-                  href={onHome ? l.href : `./${l.href}`}
+                  href={onHome || l.href.startsWith('http') ? l.href : `./${l.href}`}
+                  {...(l.href.startsWith('http') ? { target: '_blank', rel: 'noopener' } : {})}
                   onClick={(e) => {
-                    if (!onHome) return;
+                    if (!onHome || l.href.startsWith('http')) return;
                     e.preventDefault();
                     scrollToHash(l.href);
                   }}

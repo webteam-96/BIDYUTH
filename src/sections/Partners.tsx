@@ -42,7 +42,7 @@ export function Partners() {
               <div>
                 <h3 className="display mb-3 text-display-sm">{p.title}</h3>
                 <p className="mb-6 max-w-[42ch] text-body opacity-80">{p.body}</p>
-                {href ? (
+                {href === null ? null : href ? (
                   // mailto and our own pages stay in this tab; outside forms open a new one
                   <a
                     href={href}

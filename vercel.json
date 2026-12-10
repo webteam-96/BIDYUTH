@@ -1,4 +1,7 @@
 {
+  "redirects": [
+    { "source": "/travel&stay", "destination": "https://events.groupla.online/event-register/bbb-bidyuth-2027", "permanent": false }
+  ],
   "headers": [
     {
       "source": "/(.*)",
