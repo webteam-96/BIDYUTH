@@ -254,7 +254,7 @@ export const VENUE = {
 };
 
 /** Stall booking goes live at the opening event; until then the site shows coming soon (website only, the server is not gated). */
-export const STALLS_OPEN_AT = '2026-12-10T21:15:00+05:30';
+export const STALLS_OPEN_AT = '2026-12-10T21:30:00+05:30';
 
 export const PARTNERS = {
   label: 'Partner',
