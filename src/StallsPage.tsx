@@ -566,25 +566,27 @@ function StallBooking() {
       <main id="main" className="px-4 pb-28 pt-32 md:px-8 lg:pb-24 lg:pt-40">
         <div className="mx-auto max-w-[1400px]">
           <SectionLabel label={P.label} className="mb-8" />
-          <h1 className="display text-display-md">
-            {P.title} <span className="serif">{P.titleAccent}</span>
-          </h1>
+          <div className="flex flex-wrap items-end justify-between gap-x-10 gap-y-6">
+            <h1 className="display text-display-md">
+              {P.title} <span className="serif">{P.titleAccent}</span>
+            </h1>
+            {counted !== false && (
+              <dl className="grid w-full max-w-md shrink-0 grid-cols-2 gap-px overflow-hidden rounded-2xl border-2 border-ink bg-ink">
+                {([[P.counts.booked, bookedCount], [P.counts.pending, open.length - bookedCount]] as const).map(([label, n]) => (
+                  <div key={label} className="bg-bg p-4">
+                    <dt className="mono text-label font-bold">{label}</dt>
+                    <dd className="display mt-1 text-display-md tabular-nums">
+                      {counted ? n : <span className="block h-12 w-20 animate-pulse rounded bg-ink/10 motion-reduce:animate-none" />}
+                    </dd>
+                  </div>
+                ))}
+              </dl>
+            )}
+          </div>
           <p className="mt-6 max-w-[60ch] text-lead">{P.intro}</p>
 
           <div className="mt-12 grid gap-10 lg:grid-cols-[1.25fr_1fr] lg:gap-16">
             <section aria-label={P.planLabel} className="min-w-0">
-              {counted !== false && (
-                <dl className="mb-8 grid max-w-md grid-cols-2 gap-px overflow-hidden rounded-2xl border-2 border-ink bg-ink">
-                  {([[P.counts.booked, bookedCount], [P.counts.pending, open.length - bookedCount]] as const).map(([label, n]) => (
-                    <div key={label} className="bg-bg p-4">
-                      <dt className="mono text-label font-bold">{label}</dt>
-                      <dd className="display mt-1 text-display-md tabular-nums">
-                        {counted ? n : <span className="block h-12 w-20 animate-pulse rounded bg-ink/10 motion-reduce:animate-none" />}
-                      </dd>
-                    </div>
-                  ))}
-                </dl>
-              )}
               <Legend />
               <Plan selected={selected} onPick={pick} booked={booked} held={held} />
             </section>
