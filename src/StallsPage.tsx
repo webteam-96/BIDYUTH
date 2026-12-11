@@ -574,9 +574,16 @@ function StallBooking() {
           <div className="mt-12 grid gap-10 lg:grid-cols-[1.25fr_1fr] lg:gap-16">
             <section aria-label={P.planLabel} className="min-w-0">
               {counted !== false && (
-                <p className="mono mb-4 text-label font-bold tabular-nums">
-                  {counted ? P.counts(bookedCount, open.length - bookedCount) : <span className="block h-4 w-44 animate-pulse rounded bg-ink/10 motion-reduce:animate-none" />}
-                </p>
+                <dl className="mb-8 grid max-w-md grid-cols-2 gap-px overflow-hidden rounded-2xl border-2 border-ink bg-ink">
+                  {([[P.counts.booked, bookedCount], [P.counts.pending, open.length - bookedCount]] as const).map(([label, n]) => (
+                    <div key={label} className="bg-bg p-4">
+                      <dt className="mono text-label font-bold">{label}</dt>
+                      <dd className="display mt-1 text-display-md tabular-nums">
+                        {counted ? n : <span className="block h-12 w-20 animate-pulse rounded bg-ink/10 motion-reduce:animate-none" />}
+                      </dd>
+                    </div>
+                  ))}
+                </dl>
               )}
               <Legend />
               <Plan selected={selected} onPick={pick} booked={booked} held={held} />
