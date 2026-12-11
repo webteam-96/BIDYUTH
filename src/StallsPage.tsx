@@ -487,8 +487,7 @@ function Details({ stall, share, setShare, person, setPerson, onBooked, hold, no
 
 export function StallsPage() {
   const open = useOpenAt(STALLS_OPEN_AT);
-  // stalls.html?demo opens booking before the timer so payments can be tested at demo prices
-  if (open || new URLSearchParams(window.location.search).has('demo')) return <StallBooking />;
+  if (open) return <StallBooking />;
   return (
     <>
       <a href="#main" className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-[130] focus:rounded-full focus:bg-secondary focus:text-bg focus:px-4 focus:py-2">

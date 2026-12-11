@@ -3,16 +3,6 @@
  * Positions are the PDF drawing's own coordinates (hall wall = HALL box); the page scales them.
  */
 
-import { STALLS_OPEN_AT } from './event';
-
-/**
- * Before the stalls open the server charges demo prices so real payments can be tested (stalls.html?demo).
- * Mirrors StallBookingController; demo bookings stop counting once the stalls open.
- * shortcut: decided at page load, so a tab left open past the open time shows demo prices until reload (the server still charges the real price).
- */
-export const DEMO_PRICING = Date.now() < Date.parse(STALLS_OPEN_AT);
-const DEMO_PRICE = { blue: 25, green: 20 } as const;
-
 export type StallKind = 'blue' | 'green';
 
 export const KINDS: Record<StallKind, { label: string; size: string; price: number }> = {
@@ -97,11 +87,11 @@ export const LANDMARKS = [
 export const HAND_WASH = { label: 'Hand wash', x: 591, y: 1085, w: 150, h: 32 };
 
 /** Added to the base price when the booker chooses to share; the platform fee is charged on the total. Server: StallBookingController.ShareSurcharge. */
-export const SHARE_SURCHARGE = DEMO_PRICING ? 5 : 5000;
+export const SHARE_SURCHARGE = 5000;
 
 export const isPremium = (s: Stall) => PREMIUM.includes(s.id);
 export const stallPrice = (s: Stall, share = false) =>
-  (DEMO_PRICING ? DEMO_PRICE[s.kind] : KINDS[s.kind].price) * (isPremium(s) ? 2 : 1) + (share ? SHARE_SURCHARGE : 0);
+  KINDS[s.kind].price * (isPremium(s) ? 2 : 1) + (share ? SHARE_SURCHARGE : 0);
 
 export const STALLS_PAGE = {
   label: 'Stalls',
