@@ -100,6 +100,7 @@ export const STALLS_PAGE = {
   comingSoon: 'Stall booking will open here soon.',
   intro: 'Pick a stall on the hall plan to see its size and price, then send your booking request. The team confirms every booking by email.',
   planLabel: 'White Petals hall plan',
+  counts: (booked: number, pending: number) => `${booked} booked, ${pending} pending`,
   legend: { available: 'Available', selected: 'Selected', booked: 'Booked', held: 'On hold', premium: 'Premium stall' },
   holding: 'Holding this stall for you',
   held: 'This stall is held for you for 10 minutes. Pay before then, or it is released to the next delegate.',

@@ -516,6 +516,8 @@ function StallBooking() {
   const [person, setPerson] = useState<Registrant | null>(null);
   const [booked, setBooked] = useState<string[]>(BOOKED);
   const [held, setHeld] = useState<string[]>([]);
+  // the count shows only once the server has answered; if it never does, the count is left out
+  const [counted, setCounted] = useState<boolean | null>(null);
   const [hold, setHold] = useState<HoldState>(null);
   const [notice, setNotice] = useState('');
   const [tick, setTick] = useState(0);
@@ -532,8 +534,9 @@ function StallBooking() {
         .then((d) => {
           if (Array.isArray(d?.booked)) setBooked((b) => [...new Set([...b, ...d.booked])]);
           if (Array.isArray(d?.held)) setHeld(d.held);
+          setCounted((c) => c || Array.isArray(d?.booked));
         })
-        .catch(() => {});
+        .catch(() => { if (!ctrl.signal.aborted) setCounted((c) => c ?? false); });
     load();
     const id = setInterval(load, 30_000);
     return () => { ctrl.abort(); clearInterval(id); };
@@ -550,6 +553,9 @@ function StallBooking() {
       .catch((err: Error) => { if (live) { setHold(null); setSelected(null); setNotice(err.message); setTick((t) => t + 1); } });
     return () => { live = false; };
   }, [selected, person]);
+  // stalls closed to booking (sponsor-reserved) are left out of both numbers
+  const open = STALLS.filter((s) => !s.disabled);
+  const bookedCount = open.filter((s) => booked.includes(s.id)).length;
   return (
     <>
       <a href="#main" className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-[130] focus:rounded-full focus:bg-secondary focus:text-bg focus:px-4 focus:py-2">
@@ -567,6 +573,11 @@ function StallBooking() {
 
           <div className="mt-12 grid gap-10 lg:grid-cols-[1.25fr_1fr] lg:gap-16">
             <section aria-label={P.planLabel} className="min-w-0">
+              {counted !== false && (
+                <p className="mono mb-4 text-label font-bold tabular-nums">
+                  {counted ? P.counts(bookedCount, open.length - bookedCount) : <span className="block h-4 w-44 animate-pulse rounded bg-ink/10 motion-reduce:animate-none" />}
+                </p>
+              )}
               <Legend />
               <Plan selected={selected} onPick={pick} booked={booked} held={held} />
             </section>
