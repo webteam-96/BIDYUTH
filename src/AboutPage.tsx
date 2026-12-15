@@ -1,7 +1,7 @@
-import { EVENT, NAV, STATS, UI, URLS } from './data/event';
+import { EVENT, NAV, STATS, UI } from './data/event';
 import { ABOUT_PAGE as A } from './data/legal';
 import { SectionLabel } from './components/SplitText';
-import { MagneticButton } from './components/MagneticButton';
+import { RegisterButton } from './components/RegisterButton';
 import { Nav } from './components/Nav';
 import { Footer } from './sections/Footer';
 
@@ -69,7 +69,7 @@ export function AboutPage() {
                 </li>
               ))}
             </ol>
-            <MagneticButton href={URLS.REGISTRATION_URL} className="mt-12">{NAV.cta}</MagneticButton>
+            <RegisterButton className="mt-12">{NAV.cta}</RegisterButton>
           </div>
         </section>
 

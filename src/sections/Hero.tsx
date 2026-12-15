@@ -1,11 +1,11 @@
 import { lazy, Suspense, useRef } from 'react';
-import { EVENT, HERO, URLS } from '../data/event';
+import { EVENT, HERO } from '../data/event';
 import { gsap } from '../lib/gsap';
 import { useScrollTrigger } from '../hooks/useScrollTrigger';
 import { useActivePhase } from '../hooks/useActivePhase';
 import { useReducedMotion } from '../hooks/useReducedMotion';
 import { Countdown } from '../components/Countdown';
-import { MagneticButton } from '../components/MagneticButton';
+import { RegisterButton } from '../components/RegisterButton';
 
 const HeroLightning = lazy(() => import('../components/HeroLightning'));
 
@@ -91,14 +91,14 @@ export function Hero({ ready }: { ready: boolean }) {
         <div className="flex flex-col items-stretch gap-3 md:items-center md:gap-4">
           {active.deadline && (
             <div data-rise className="flex flex-col items-center gap-4 rounded-3xl border border-ink/20 bg-bg px-8 py-5">
-              <span className="mono whitespace-nowrap text-lead">{HERO.countdownLabel}</span>
+              <span className="mono whitespace-nowrap text-lead">{HERO.countdownLabel[active.id]}</span>
               <Countdown to={active.deadline} digitClass="text-display-sm" className="gap-6 md:gap-8" />
             </div>
           )}
           <div data-rise className="w-full md:w-auto">
-            <MagneticButton href={URLS.REGISTRATION_URL} className="w-full text-lead md:w-auto">
+            <RegisterButton className="w-full text-lead md:w-auto">
               {HERO.cta}
-            </MagneticButton>
+            </RegisterButton>
           </div>
         </div>
 

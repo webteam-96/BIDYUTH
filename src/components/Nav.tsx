@@ -1,11 +1,13 @@
 import { useEffect, useRef, useState } from 'react';
-import { EVENT, NAV, UI, URLS } from '../data/event';
+import { EVENT, NAV, REGISTRATION_PAUSE, UI, URLS } from '../data/event';
+import { useRegistrationPaused } from '../hooks/useOpenAt';
 import { getLenis, scrollToHash } from '../lib/gsap';
 import { Bolt } from './MagneticButton';
 
 /** onHome=false (about page): links load the home page section instead of scrolling in place. */
 export function Nav({ onHome = true }: { onHome?: boolean }) {
   const [open, setOpen] = useState(false);
+  const paused = useRegistrationPaused();
   const menuBtn = useRef<HTMLButtonElement>(null);
 
   // lock page scroll + Escape to close while the overlay is open
@@ -57,13 +59,14 @@ export function Nav({ onHome = true }: { onHome?: boolean }) {
           </ul>
           <div className="flex items-center gap-1.5">
             <a
-              href={URLS.REGISTRATION_URL}
+              href={paused ? undefined : URLS.REGISTRATION_URL}
+              aria-disabled={paused || undefined}
               target="_blank"
               rel="noopener"
-              data-cursor="REGISTER"
+              data-cursor={paused ? undefined : 'REGISTER'}
               className="mono inline-flex min-h-11 items-center gap-1.5 rounded-full bg-secondary px-3 text-label font-bold text-bg sm:px-4"
             >
-              {NAV.cta} <Bolt className="h-3.5 w-3.5 max-[359px]:hidden" />
+              {paused ? <><span className="sm:hidden">{REGISTRATION_PAUSE.ctaTiny}</span><span className="max-sm:hidden">{REGISTRATION_PAUSE.ctaShort}</span></> : NAV.cta} <Bolt className="h-3.5 w-3.5 max-[359px]:hidden" />
             </a>
             <button
               ref={menuBtn}

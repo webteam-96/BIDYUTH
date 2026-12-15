@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { REGISTRATION_PAUSE } from '../data/event';
 
 /** True once the visitor's clock passes `iso`; flips live without a reload. */
 export function useOpenAt(iso: string) {
@@ -10,4 +11,10 @@ export function useOpenAt(iso: string) {
     return () => window.clearTimeout(id);
   }, [at, open]);
   return open;
+}
+
+/** True while the registration form is closed for the price change. */
+export function useRegistrationPaused() {
+  const started = useOpenAt(REGISTRATION_PAUSE.from);
+  return started && !REGISTRATION_PAUSE.reopened;
 }

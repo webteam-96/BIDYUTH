@@ -1,8 +1,8 @@
 import { useEffect, useState } from 'react';
 // embedded (not a link) so Razorpay shows Bidyuth's mark instead of the shared merchant account's logo, on localhost too
 import checkoutLogo from './assets/bidyuth-mark-256.png?inline';
-import { STALLS_OPEN_AT, UI, URLS } from './data/event';
-import { useOpenAt } from './hooks/useOpenAt';
+import { REGISTRATION_PAUSE, STALLS_OPEN_AT, UI, URLS } from './data/event';
+import { useOpenAt, useRegistrationPaused } from './hooks/useOpenAt';
 import { ComingSoon } from './components/ComingSoon';
 import {
   BOOKED, HALL, HAND_WASH, KINDS, LANDMARKS, OPERATOR_FIELDS, SHARE_OPERATOR_FIELDS, REGISTERED_FIELDS, REGISTRANT_CHECK_URL, STALL_API,
@@ -164,6 +164,7 @@ type PayState = 'idle' | 'starting' | 'paying' | 'verifying' | { paid: string } 
 type CheckState = 'idle' | 'checking' | 'missing' | { error: string };
 
 function RegistrantCheck({ onFound }: { onFound: (r: Registrant) => void }) {
+  const paused = useRegistrationPaused();
   const [state, setState] = useState<CheckState>('idle');
 
   const submit = async (e: React.FormEvent<HTMLFormElement>) => {
@@ -213,8 +214,8 @@ function RegistrantCheck({ onFound }: { onFound: (r: Registrant) => void }) {
         {state === 'missing' && (
           <div className="flex flex-col items-start gap-3 rounded-xl bg-secondary-2 p-4">
             <p className="text-body font-bold">{P.check.missing}</p>
-            <a href={URLS.REGISTRATION_URL} target="_blank" rel="noopener noreferrer" className="mono inline-flex min-h-11 items-center rounded-full border-2 border-ink bg-ink px-5 text-label font-bold text-bg transition-colors hover:bg-secondary">
-              {P.check.registerCta} →
+            <a href={paused ? undefined : URLS.REGISTRATION_URL} aria-disabled={paused || undefined} target="_blank" rel="noopener noreferrer" className="mono inline-flex min-h-11 items-center rounded-full border-2 border-ink bg-ink px-5 text-label font-bold text-bg transition-colors hover:bg-secondary">
+              {paused ? REGISTRATION_PAUSE.cta : `${P.check.registerCta} →`}
             </a>
           </div>
         )}

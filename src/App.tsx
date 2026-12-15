@@ -1,9 +1,10 @@
 import { useEffect, useState } from 'react';
-import { BAND, UI, URLS } from './data/event';
+import { BAND, REGISTRATION_PAUSE, UI, URLS } from './data/event';
 import { gsap, ScrollTrigger, getLenis, scrollToHash } from './lib/gsap';
 import { useLenis } from './hooks/useLenis';
 import { useReducedMotion } from './hooks/useReducedMotion';
 import { priceLabel, useActivePhase } from './hooks/useActivePhase';
+import { useRegistrationPaused } from './hooks/useOpenAt';
 import { Preloader } from './components/Preloader';
 import { Nav } from './components/Nav';
 import { ChargeMeter } from './components/ChargeMeter';
@@ -26,6 +27,7 @@ import { Footer } from './sections/Footer';
 
 function MobileRegisterBar() {
   const { active } = useActivePhase();
+  const paused = useRegistrationPaused();
   const [show, setShow] = useState(false);
   const [inPricing, setInPricing] = useState(false);
   useEffect(() => {
@@ -45,7 +47,8 @@ function MobileRegisterBar() {
   const visible = show && !inPricing;
   return (
     <a
-      href={URLS.REGISTRATION_URL}
+      href={paused ? undefined : URLS.REGISTRATION_URL}
+      aria-disabled={paused || undefined}
       target="_blank"
       rel="noopener"
       className={`fixed inset-x-4 bottom-3 z-[75] flex min-h-14 items-center justify-between rounded-full border-2 border-ink bg-secondary px-6 text-bg shadow-[4px_4px_0_var(--ink)] transition-transform duration-500 lg:hidden ${visible ? '' : 'translate-y-[160%]'}`}
@@ -53,7 +56,7 @@ function MobileRegisterBar() {
       tabIndex={visible ? 0 : -1}
     >
       <span className="mono text-meta font-bold">
-        {UI.mobileBar} {priceLabel(active)} →
+        {paused ? REGISTRATION_PAUSE.cta : `${UI.mobileBar} ${priceLabel(active)} →`}
       </span>
       <Bolt className="h-5 w-5" />
     </a>

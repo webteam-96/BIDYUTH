@@ -1,10 +1,10 @@
 import { useRef } from 'react';
-import { PRICING, URLS } from '../data/event';
+import { PRICING } from '../data/event';
 import { gsap } from '../lib/gsap';
 import { useScrollTrigger } from '../hooks/useScrollTrigger';
 import { priceLabel, useActivePhase, type PhaseView } from '../hooks/useActivePhase';
 import { Countdown } from '../components/Countdown';
-import { MagneticButton } from '../components/MagneticButton';
+import { RegisterButton } from '../components/RegisterButton';
 import { SectionLabel, SplitText } from '../components/SplitText';
 
 function Card({ p, isNext }: { p: PhaseView; isNext: boolean }) {
@@ -78,7 +78,7 @@ export function Pricing() {
         <SectionLabel label={PRICING.label} className="mb-6 lg:mb-8" />
         <div className="mb-8 flex flex-col justify-between gap-4 lg:mb-10 lg:flex-row lg:items-end lg:gap-6">
           <SplitText title={PRICING.title} accent={PRICING.titleAccent} />
-          <p className="mono text-label">{PRICING.sub}</p>
+          <p className="mono text-label">{PRICING.sub[active.id] ?? PRICING.subDefault}</p>
         </div>
         <div
           ref={track}
@@ -89,9 +89,9 @@ export function Pricing() {
           ))}
         </div>
         <div data-pricing-cta className="mt-6 flex flex-col items-stretch gap-6 border-t border-ink/30 pt-6 md:mt-8 md:flex-row md:justify-end">
-          <MagneticButton href={URLS.REGISTRATION_URL} className="shrink-0 text-lead">
+          <RegisterButton className="shrink-0 text-lead">
             {PRICING.cta} · {priceLabel(active)}
-          </MagneticButton>
+          </RegisterButton>
         </div>
       </div>
     </section>

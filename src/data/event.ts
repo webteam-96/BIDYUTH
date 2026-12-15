@@ -72,7 +72,7 @@ export const PRELOADER = { label: 'Charging', aria: 'Loading Bidyuth 2027' };
 export const HERO = {
   meta: ['White Petals, Palace Grounds, Bengaluru', 'Flagship event of BBB'],
   cta: 'Register Now',
-  countdownLabel: 'Early bird ends in',
+  countdownLabel: { eb1: 'Early bird ends in', eb2: 'Second deadline ends in' } as Record<string, string>,
   date: { range: '29–30', monthYear: 'January 2027', iso: '2027-01-29' },
 };
 
@@ -157,11 +157,24 @@ export const FEATURES = {
   ] as { title: string; body: string }[],
 };
 
+/**
+ * When early bird ends, every register button becomes "back soon" by itself while the form's price is updated.
+ * Set `reopened` to true once the form is live again at the new price.
+ */
+export const REGISTRATION_PAUSE = {
+  from: '2026-12-15T23:59:59+05:30',
+  reopened: false,
+  cta: 'Form will be back soon',
+  ctaShort: 'Back soon',
+  ctaTiny: 'Soon',
+};
+
 export const PRICING = {
   label: 'Pricing',
   title: 'Registration',
   titleAccent: 'charges',
-  sub: 'Early bird pricing · all fees incl. GST',
+  sub: { eb1: 'Early bird pricing · all fees incl. GST' } as Record<string, string>,
+  subDefault: 'All fees incl. GST',
   closed: 'Closed',
   activeLabel: 'Live now',
   upcoming: 'Next',
