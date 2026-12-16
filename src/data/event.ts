@@ -163,7 +163,7 @@ export const FEATURES = {
  */
 export const REGISTRATION_PAUSE = {
   from: '2026-12-15T23:59:59+05:30',
-  reopened: false,
+  reopened: true,
   cta: 'Form will be back soon',
   ctaShort: 'Back soon',
   ctaTiny: 'Soon',
