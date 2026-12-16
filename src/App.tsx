@@ -13,6 +13,7 @@ import { Hero } from './sections/Hero';
 import { About } from './sections/About';
 import { Numbers } from './sections/Numbers';
 import { Features } from './sections/Features';
+import { Podcast } from './sections/Podcast';
 import { Pricing } from './sections/Pricing';
 import { Speakers } from './sections/Speakers';
 import { Schedule } from './sections/Schedule';
@@ -143,6 +144,7 @@ export default function App() {
         <About />
         <Numbers />
         <Features />
+        <Podcast />
         <Pricing />
         <Speakers />
         <Schedule />

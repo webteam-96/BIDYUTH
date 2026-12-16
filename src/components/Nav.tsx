@@ -48,10 +48,10 @@ export function Nav({ onHome = true }: { onHome?: boolean }) {
             <img src={EVENT.logos.bidyuth} alt="" className="h-4 w-auto min-[360px]:h-5 min-[400px]:h-6 sm:h-8 md:h-9" width={2036} height={490} />
             <img src={EVENT.logos.bbb} alt="" className="h-7 w-auto min-[360px]:h-8 min-[400px]:h-10 sm:h-11 md:h-12" width={397} height={411} />
           </a>
-          <ul className="hidden items-center gap-5 xl:flex 2xl:gap-7">
+          <ul className="hidden items-center gap-4 xl:flex 2xl:gap-6">
             {NAV.links.map((l) => (
               <li key={l.href}>
-                <a href={link(l.href)} onClick={(e) => go(e, l.href)} {...ext(l.href)} aria-label={l.href.startsWith('http') ? `${l.label} (opens in a new tab)` : l.label} className="mono flex min-h-11 min-w-11 items-center justify-center text-label hover:text-secondary">
+                <a href={link(l.href)} onClick={(e) => go(e, l.href)} {...ext(l.href)} aria-label={l.href.startsWith('http') ? `${l.label} (opens in a new tab)` : l.label} className="mono flex min-h-11 min-w-11 items-center justify-center whitespace-nowrap text-label !tracking-[0.08em] 2xl:!tracking-[0.16em] hover:text-secondary">
                   {l.label.toUpperCase()}
                 </a>
               </li>

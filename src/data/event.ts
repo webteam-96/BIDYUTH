@@ -20,6 +20,8 @@ export const URLS = {
   TRAVEL_STAY_URL: 'https://events.groupla.online/event-register/bbb-bidyuth-2027',
   SPONSORSHIP_URL: 'https://kaizenevents.live/register/bbb-bidyuth-2027-sponsorship-form',
   PARTNER_EMAIL: 'mailto:cec-directorevents@bbb-india.com?subject=Bidyuth%202027%20Partner%20Enquiry',
+  PODCAST_PLAYLIST_URL: 'https://www.youtube.com/playlist?list=PLFblXQJmblAk',
+  PODCAST_ZOOM_URL: 'https://us06web.zoom.us/j/86904548628?pwd=cibBi0E6HsigVSzJ7YUD7v8sySHwpW.1',
   // PLACEHOLDER: Kaizen Events app store links
   APP_ANDROID: '#',
   APP_IOS: '#',
@@ -54,6 +56,7 @@ export const NAV = {
   links: [
     { label: 'About', href: '#about' },
     { label: 'Highlights', href: '#highlights' },
+    { label: 'Podcast', href: '#podcast' },
     { label: 'Pricing', href: '#pricing' },
     { label: 'Speakers', href: '#speakers' },
     { label: 'Schedule', href: '#schedule' },
@@ -155,6 +158,21 @@ export const FEATURES = {
     { title: 'Business transactions', body: 'Real referrals and deals passed between members over both days.' },
     { title: 'Networking', body: 'Two days with 3000+ business owners under one roof.' },
   ] as { title: string; body: string }[],
+};
+
+export const PODCAST = {
+  label: 'Podcast',
+  title: 'Bidyuth Bytes.',
+  titleAccent: 'Tune into the buzz.',
+  time: '5:00 PM to 6:00 PM IST',
+  frequency: 'Live every day on Zoom',
+  body: 'Join the daily podcast live on Zoom, or catch up on the episodes on YouTube.',
+  zoomCta: 'Join Zoom Meeting',
+  youtubeCta: 'Watch on YouTube',
+  poster: {
+    src: './podcast/bidyuth-bytes.webp',
+    alt: 'Bidyuth Bytes podcast poster. Topic: Stalls, Travel and More. Guests: Sri. Vinay Prashant, Sri. Santhanam Bhaskaran and Sri. Nagendra Prasad. Moderators: Sri Shreenivas Badada and Smt. Raksha Karpoor.',
+  },
 };
 
 /**
