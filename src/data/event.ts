@@ -163,7 +163,7 @@ export const FEATURES = {
 export const PODCAST = {
   label: 'Podcast',
   title: 'Bidyuth Bytes.',
-  titleAccent: 'Tune into the buzz.',
+  titleAccent: 'Tune into the buzz daily.',
   time: '5:00 PM to 6:00 PM IST',
   frequency: 'Live every day on Zoom',
   body: 'Join the daily podcast live on Zoom, or catch up on the episodes on YouTube.',
