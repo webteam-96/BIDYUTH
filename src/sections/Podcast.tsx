@@ -30,10 +30,10 @@ export function Podcast() {
           <img
             src={PODCAST.poster.src}
             alt={PODCAST.poster.alt}
-            width={720}
-            height={720}
+            width={1080}
+            height={1350}
             loading="lazy"
-            className="mx-auto aspect-square w-full max-w-[36rem] rounded-[28px] border-2 border-ink bg-primary-2 object-cover"
+            className="mx-auto aspect-[4/5] w-full max-w-[32rem] rounded-[28px] border-2 border-ink bg-primary-2 object-cover"
           />
         </div>
       </div>

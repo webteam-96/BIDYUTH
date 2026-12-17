@@ -171,7 +171,7 @@ export const PODCAST = {
   youtubeCta: 'Watch on YouTube',
   poster: {
     src: './podcast/bidyuth-bytes.webp',
-    alt: 'Bidyuth Bytes podcast poster. Topic: Stalls, Travel and More. Guests: Sri. Vinay Prashant, Sri. Santhanam Bhaskaran and Sri. Nagendra Prasad. Moderators: Sri Shreenivas Badada and Smt. Raksha Karpoor.',
+    alt: 'Bidyuth Bytes, a podcast series. Tune in to the buzz. Live every day at 5:00 PM, starting on Dec 8. Watch on Zoom or YouTube.',
   },
 };
 
